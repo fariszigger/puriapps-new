@@ -71,7 +71,7 @@ class CustomerVisitController extends Controller
             'regency' => $request->regency,
             'province' => $request->province,
             'kolektibilitas' => $request->kolektibilitas,
-            'baki_debet' => in_array($request->kolektibilitas, ['3', '4', '5']) ? $request->baki_debet : null,
+            'baki_debet' => $request->baki_debet,
             'ketemu_dengan' => $request->ketemu_dengan,
             'nama_orang_ditemui' => $request->ketemu_dengan !== 'Debitur' ? $request->nama_orang_ditemui : null,
             'kondisi_saat_ini' => $request->kondisi_saat_ini,
@@ -190,7 +190,7 @@ class CustomerVisitController extends Controller
         ]);
 
         $visit->kolektibilitas = $request->kolektibilitas;
-        $visit->baki_debet = in_array($request->kolektibilitas, ['3', '4', '5']) ? $request->baki_debet : null;
+        $visit->baki_debet = $request->baki_debet;
         $visit->ketemu_dengan = $request->ketemu_dengan;
         $visit->nama_orang_ditemui = $request->ketemu_dengan !== 'Debitur' ? $request->nama_orang_ditemui : null;
         $visit->kondisi_saat_ini = $request->kondisi_saat_ini;

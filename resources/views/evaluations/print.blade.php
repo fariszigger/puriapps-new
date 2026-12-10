@@ -44,6 +44,10 @@
                 page-break-inside: avoid;
                 page-break-after: auto;
             }
+
+            .content-container {
+                box-shadow: none !important;
+            }
         }
 
         body {
@@ -92,7 +96,7 @@
             background: white;
             padding: 10mm;
             min-height: 297mm;
-            box-shadow: 0 0 15px rgba(0, 0, 0, 0.15);
+            box-shadow: none;
             margin-bottom: 20px;
         }
 
@@ -126,24 +130,30 @@
             left: 0;
             width: 100%;
             height: 100%;
-            z-index: 9999;
+            z-index: 50;
             pointer-events: none;
             display: flex;
             align-items: center;
             justify-content: center;
             overflow: hidden;
+            mix-blend-mode: multiply;
         }
 
         .draft-watermark-text {
-            font-size: 120px;
+            font-size: 130px;
             font-weight: 900;
-            color: rgba(255, 0, 0, 0.12);
-            transform: rotate(-45deg);
+            color: rgba(220, 38, 38, 0.12);
+            transform: rotate(-35deg);
             white-space: nowrap;
-            letter-spacing: 30px;
+            letter-spacing: 24px;
             text-transform: uppercase;
             user-select: none;
             font-family: Arial, Helvetica, sans-serif;
+            border: 8px dashed rgba(220, 38, 38, 0.16);
+            padding: 24px 64px;
+            border-radius: 20px;
+            text-align: center;
+            line-height: 1;
         }
 
         @media print {
@@ -151,20 +161,17 @@
                 position: fixed;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
+                z-index: 50;
+                mix-blend-mode: multiply;
             }
         }
     </style>
 </head>
 
 <body>
-
-    @if(($evaluation->approval_status ?? 'draft') === 'draft')
-        <div class="draft-watermark">
-            <span class="draft-watermark-text">DRAFT</span>
-        </div>
-    @elseif(($evaluation->approval_status ?? 'pending') === 'pending')
-        <div class="draft-watermark">
-            <span class="draft-watermark-text">PENDING</span>
+    @if($evaluation->shouldShowDraftWatermark())
+        <div class="draft-watermark" aria-hidden="true">
+            <div class="draft-watermark-text">DRAFT</div>
         </div>
     @endif
 
@@ -425,7 +432,7 @@
                                                 Jumlah Kredit</td>
                                             <td class="w-[25%] border-b-0 border-l-0 border-t-0 border-r-0 py-2">: <span
                                                     class="font-bold">Rp
-                                                    {{ number_format($evaluation->loan_amount ?? 0, 2, ',', '.') }}</span>
+                                                    {{ number_format($evaluation->loan_amount ?? 0, 0, ',', '.') }}</span>
                                             </td>
                                             <td class="w-[20%] border-b-0 border-l-0 border-t-0 border-r-0 py-2">Jangka
                                                 Waktu / Bunga</td>
@@ -436,7 +443,7 @@
                                         <tr>
                                             <td class="w-[25%] border-0 py-1 pl-2">Angsuran</td>
                                             <td class="border-0 py-1">: <span class="font-bold">Rp
-                                                    {{ number_format($formula ?? 0, 2, ',', '.') }}</span></td>
+                                                    {{ number_format($formula ?? 0, 0, ',', '.') }}</span></td>
                                             <td class="border-0 py-1">Sifat Pinjaman</td>
                                             <td class="border-0 py-1">: {{ $evaluation->loan_type ?? '-' }}</td>
                                         </tr>
@@ -445,9 +452,9 @@
                                                 {{$evaluation->loan_scheme ?? '-'}}
                                             </td>
                                             <td class="border-0 py-1 pb-2">: {{ $evaluation->loan_purpose ?? '-' }}</td>
-                                            @if($evaluation->loan_type === 'pinjaman musiman')
+                                            @if(str_contains(strtolower($evaluation->loan_type ?? ''), 'musiman'))
                                                 <td class="border-0 py-1">Sumber Pelunasan</td>
-                                                <td class="border-0 py-1">: {{ $evaluation->loan_repayment_source ?? '-' }}
+                                                <td class="border-0 py-1">: {{ $evaluation->seasonal_loan_repayment_source ?? $evaluation->loan_repayment_source ?? '-' }}
                                                 </td>
                                             @endif
                                         </tr>
@@ -501,7 +508,7 @@
                                                     Pinjaman Sebelumnya</td>
                                                 <td class="w-[25%] border-b-0 border-l-0 border-t-0 border-r-0 py-2">: <span
                                                         class="font-bold">Rp
-                                                        {{ number_format($evaluation->old_loan_amount ?? 0, 2, ',', '.') }}</span>
+                                                        {{ number_format($evaluation->old_loan_amount ?? 0, 0, ',', '.') }}</span>
                                                 </td>
                                                 <td class="w-[20%] border-b-0 border-l-0 border-t-0 border-r-0 py-2">Jangka
                                                     Waktu / Bunga</td>
@@ -513,7 +520,7 @@
                                             <tr>
                                                 <td class="w-[25%] border-0 py-1 pl-2">Angsuran</td>
                                                 <td class="w-[25%] border-0 py-1">: <span class="font-bold">Rp
-                                                        {{ number_format($formula_old_loan ?? 0, 2, ',', '.') }}</span></td>
+                                                        {{ number_format($formula_old_loan ?? 0, 0, ',', '.') }}</span></td>
                                                 <td class="w-[20%] border-0 py-1">Sifat Pinjaman</td>
                                                 <td class="w-[30%] border-0 py-1">: {{ $evaluation->old_loan_type ?? '-' }}
                                                 </td>
@@ -645,12 +652,12 @@
                                     <td class="py-1 text-left">{{ $loan->bank_name ?? '-' }}</td>
                                     <td class="py-1 {{ $kolClass }}">{{ $kol }}</td>
                                     <td class="py-1 text-right">Rp
-                                        {{ number_format($loan->outstanding_balance ?? 0, 2, ',', '.') }}
+                                        {{ number_format($loan->outstanding_balance ?? 0, 0, ',', '.') }}
                                     </td>
                                     <td class="py-1">{{ $realDate }}</td>
                                     <td class="py-1">{{ $matDate }}</td>
                                     <td class="py-1 text-right">Rp
-                                        {{ number_format($loan->installment_amount ?? 0, 2, ',', '.') }}
+                                        {{ number_format($loan->installment_amount ?? 0, 0, ',', '.') }}
                                     </td>
                                 </tr>
                             @empty
@@ -662,9 +669,9 @@
 
                             <tr class="font-bold bg-white">
                                 <td colspan="3" class="py-2 text-center">Total Bakidebet</td>
-                                <td class="py-2 text-right">Rp {{ number_format($totalBakiDebet, 2, ',', '.') }}</td>
+                                <td class="py-2 text-right">Rp {{ number_format($totalBakiDebet, 0, ',', '.') }}</td>
                                 <td colspan="2" class="py-2 text-center">Total Angsuran</td>
-                                <td class="py-2 text-right">Rp {{ number_format($totalAngsuran, 2, ',', '.') }}</td>
+                                <td class="py-2 text-right">Rp {{ number_format($totalAngsuran, 0, ',', '.') }}</td>
                             </tr>
                         </table>
 
@@ -751,45 +758,61 @@
                                 @endif
 
                                 <!-- FOTO USAHA -->
-                                @if($evaluation->business_legality_path || $evaluation->business_detail_1_path || $evaluation->business_detail_2_path)
+                                @php
+                                    $bizPhotos = [];
+                                    if (!empty($evaluation->business_legality_path)) {
+                                        $bizPhotos[] = [
+                                            'path' => $evaluation->business_legality_path,
+                                            'label' => 'Foto Usaha 1',
+                                            'alt' => 'Foto Legalitas Usaha',
+                                        ];
+                                    }
+                                    if (!empty($evaluation->business_detail_1_path)) {
+                                        $bizPhotos[] = [
+                                            'path' => $evaluation->business_detail_1_path,
+                                            'label' => 'Foto Usaha 2',
+                                            'alt' => 'Foto Detail Usaha 1',
+                                        ];
+                                    }
+                                    if (!empty($evaluation->business_detail_2_path)) {
+                                        $bizPhotos[] = [
+                                            'path' => $evaluation->business_detail_2_path,
+                                            'label' => 'Foto Usaha 3',
+                                            'alt' => 'Foto Detail Usaha 2',
+                                        ];
+                                    }
+                                    if (!empty($evaluation->business_detail_3_path)) {
+                                        $bizPhotos[] = [
+                                            'path' => $evaluation->business_detail_3_path,
+                                            'label' => 'Foto Usaha 4',
+                                            'alt' => 'Foto Detail Usaha 3',
+                                        ];
+                                    }
+                                    $bizPhotosCount = count($bizPhotos);
+                                @endphp
+                                @if($bizPhotosCount > 0)
                                     <tr>
                                         <td colspan="4" class="mpk-header-bg text-xs uppercase py-1 border-t-2 border-gray-600">
                                             FOTO USAHA</td>
                                     </tr>
                                     <tr>
                                         <td colspan="4" class="p-2">
-                                            <div class="flex gap-3 justify-center">
-                                                @if($evaluation->business_legality_path)
-                                                    <div class="text-center">
-                                                        <div
-                                                            class="border border-gray-400 p-[2px] bg-white w-48 h-32 overflow-hidden">
-                                                            <img src="{{ route('media.evaluations', ['type' => 'photos', 'filename' => $evaluation->business_legality_path]) }}"
-                                                                alt="Foto Legalitas Usaha" class="w-full h-full object-cover">
-                                                        </div>
-                                                        <p class="text-[8px] text-gray-500 mt-1">Foto Usaha 1</p>
-                                                    </div>
+                                            @if($bizPhotosCount >= 4)
+                                                <div class="grid grid-cols-2 gap-3 justify-items-center mx-auto w-fit"
+                                                    style="width: fit-content;">
+                                            @else
+                                                    <div class="flex gap-3 justify-center">
                                                 @endif
-                                                @if($evaluation->business_detail_1_path)
-                                                    <div class="text-center">
-                                                        <div
-                                                            class="border border-gray-400 p-[2px] bg-white w-48 h-32 overflow-hidden">
-                                                            <img src="{{ route('media.evaluations', ['type' => 'photos', 'filename' => $evaluation->business_detail_1_path]) }}"
-                                                                alt="Foto Detail Usaha 1" class="w-full h-full object-cover">
+                                                    @foreach($bizPhotos as $bPhoto)
+                                                        <div class="text-center">
+                                                            <div
+                                                                class="border border-gray-400 p-[2px] bg-white w-[335px] h-[210px] overflow-hidden flex items-center justify-center">
+                                                                <img src="{{ route('media.evaluations', ['type' => 'photos', 'filename' => $bPhoto['path']]) }}"
+                                                                    alt="{{ $bPhoto['label'] }}" class="w-full h-full object-cover">
+                                                            </div>
                                                         </div>
-                                                        <p class="text-[8px] text-gray-500 mt-1">Foto Usaha 2</p>
-                                                    </div>
-                                                @endif
-                                                @if($evaluation->business_detail_2_path)
-                                                    <div class="text-center">
-                                                        <div
-                                                            class="border border-gray-400 p-[2px] bg-white w-48 h-32 overflow-hidden">
-                                                            <img src="{{ route('media.evaluations', ['type' => 'photos', 'filename' => $evaluation->business_detail_2_path]) }}"
-                                                                alt="Foto Detail Usaha 2" class="w-full h-full object-cover">
-                                                        </div>
-                                                        <p class="text-[8px] text-gray-500 mt-1">Foto Usaha 3</p>
-                                                    </div>
-                                                @endif
-                                            </div>
+                                                    @endforeach
+                                                </div>
                                         </td>
                                     </tr>
                                 @endif
@@ -911,12 +934,6 @@
                         <h2 class="font-bold text-lg mb-2 mt-4">C. ARUS KAS (CASHFLOW)</h2>
 
                         @php
-                            // Opening Balance
-                            $openingCash = $evaluation->kas_usaha ?? 0;
-                            $openingSavings = $evaluation->piutang_usaha ?? 0;
-                            $openingGiro = $evaluation->persediaan ?? 0;
-                            $openingBalance = $openingCash + $openingSavings + $openingGiro;
-
                             // Saldo Awal Operasional
                             $opOpeningBefore = $evaluation->op_opening_balance_before ?? 0;
                             $opOpeningAfter = $evaluation->op_opening_balance_after ?? 0;
@@ -927,11 +944,29 @@
                             $businessInBefore = $evaluation->cash_in_business_before ?? 0;
                             $businessInAfter = $evaluation->cash_in_business_after ?? 0;
                             $otherInBefore = $evaluation->cash_in_other_before ?? 0;
-                            $otherInAfter = $evaluation->cash_in_other_after ?? 0;
-                            $capitalInjection = $evaluation->capital_injection_amount ?? 0;
+                            $isModalKerja = method_exists($evaluation, 'isModalKerja')
+                                ? $evaluation->isModalKerja()
+                                : (strcasecmp(trim((string) ($evaluation->loan_scheme ?? '')), 'Modal Kerja') === 0);
+                            $capitalInjection = $isModalKerja ? (float) ($evaluation->loan_amount ?? $evaluation->capital_injection_amount ?? 0) : 0;
 
-                            // Other incomes detail (JSON)
-                            $otherIncomesData = $evaluation->cash_in_other_details ? json_decode($evaluation->cash_in_other_details, true) : [];
+                            // Other incomes detail (JSON or array)
+                            $rawDetails = $evaluation->cash_in_other_details ?? $evaluation->cashflow?->cash_in_other_details;
+                            $rawIncomes = is_array($rawDetails) ? $rawDetails : ($rawDetails ? json_decode($rawDetails, true) : []);
+                            $otherIncomesData = [];
+                            if (is_array($rawIncomes)) {
+                                foreach ($rawIncomes as $oi) {
+                                    $name = trim((string) ($oi['name'] ?? ''));
+                                    $b = (float) ($oi['before'] ?? 0);
+                                    $a = (float) ($oi['after'] ?? 0);
+                                    if ($name !== '' || $b > 0 || $a > 0) {
+                                        $otherIncomesData[] = [
+                                            'name' => $name !== '' ? $name : 'Pendapatan Lain',
+                                            'before' => $b,
+                                            'after' => $a,
+                                        ];
+                                    }
+                                }
+                            }
 
                             $cashInTotalBefore = $salaryBefore + $businessInBefore + $otherInBefore;
                             $cashInTotalAfter = $salaryAfter + $businessInAfter + $otherInAfter + $capitalInjection;
@@ -998,35 +1033,12 @@
                             <!-- Header -->
                             <tr>
                                 <td class="mpk-header-bg text-xs py-1" style="width: 40%;">Keterangan Arus Kas</td>
-                                <td class="mpk-header-bg text-xs py-1 text-center" style="width: 30%;">Sebelum Pencairan
+                                <td class="mpk-header-bg text-xs py-1 text-center" style="width: 30%;">Realisasi
                                 </td>
-                                <td class="mpk-header-bg text-xs py-1 text-center" style="width: 30%;">Setelah Pencairan
+                                <td class="mpk-header-bg text-xs py-1 text-center" style="width: 30%;">Proyeksi
                                 </td>
                             </tr>
 
-                            <!-- SALDO & KAS USAHA -->
-                            <tr class="font-bold bg-gray-50">
-                                <td class="py-1 pl-2">SALDO & KAS USAHA</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($openingBalance, 0, ',', '.') }}
-                                </td>
-                                <td class="py-1 text-right pr-2"></td>
-                            </tr>
-                            <tr>
-                                <td class="py-1 pl-6">Kas Usaha</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($openingCash, 0, ',', '.') }}</td>
-                                <td class="py-1"></td>
-                            </tr>
-                            <tr>
-                                <td class="py-1 pl-6">Piutang Usaha</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($openingSavings, 0, ',', '.') }}
-                                </td>
-                                <td class="py-1"></td>
-                            </tr>
-                            <tr>
-                                <td class="py-1 pl-6">Persediaan</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($openingGiro, 0, ',', '.') }}</td>
-                                <td class="py-1"></td>
-                            </tr>
 
                             <!-- a. Saldo Awal Operasional -->
                             <tr class="font-bold bg-gray-100">
@@ -1068,12 +1080,14 @@
                                     </tr>
                                 @endforeach
                             @endif
-                            <tr>
-                                <td class="py-1 pl-6">Suntikan Modal</td>
-                                <td class="py-1 text-right pr-2"></td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($capitalInjection, 0, ',', '.') }}
-                                </td>
-                            </tr>
+                            @if($isModalKerja)
+                                <tr>
+                                    <td class="py-1 pl-6">Suntikan Modal</td>
+                                    <td class="py-1 text-right pr-2"></td>
+                                    <td class="py-1 text-right pr-2">Rp {{ number_format($capitalInjection, 0, ',', '.') }}
+                                    </td>
+                                </tr>
+                            @endif
 
                             <!-- c. Arus Kas Keluar -->
                             <tr class="font-bold bg-gray-100">
@@ -1181,9 +1195,9 @@
 
                         <!-- LABA / RUGI (Income Statement) -->
                         @php
-                            // a. Total Pendapatan
-                            $totalPendapatanBefore = $cashInTotalBefore;
-                            $totalPendapatanAfter = $cashInTotalAfter;
+                            // a. Total Pendapatan (excluding capital injection / amortisasi)
+                            $totalPendapatanBefore = $salaryBefore + $businessInBefore + $otherInBefore;
+                            $totalPendapatanAfter = $salaryAfter + $businessInAfter + $otherInAfter;
 
                             // Realization cost (f1) - only before
                             $loanTotalCostPrint = $evaluation->loan_total_cost ?? 0;
@@ -1205,9 +1219,9 @@
                             <!-- Header -->
                             <tr>
                                 <td class="mpk-header-bg text-xs py-1" style="width: 40%;">Keterangan Neraca</td>
-                                <td class="mpk-header-bg text-xs py-1 text-center" style="width: 30%;">Sebelum Pencairan
+                                <td class="mpk-header-bg text-xs py-1 text-center" style="width: 30%;">Realisasi
                                 </td>
-                                <td class="mpk-header-bg text-xs py-1 text-center" style="width: 30%;">Setelah Pencairan
+                                <td class="mpk-header-bg text-xs py-1 text-center" style="width: 30%;">Proyeksi
                                 </td>
                             </tr>
 
@@ -1233,18 +1247,24 @@
                                 <td class="py-1 text-right pr-2">Rp {{ number_format($businessInAfter, 0, ',', '.') }}
                                 </td>
                             </tr>
-                            <tr>
-                                <td class="py-1 pl-6">Pendapatan Lainnya</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($otherInBefore, 0, ',', '.') }}
-                                </td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($otherInAfter, 0, ',', '.') }}</td>
-                            </tr>
-                            <tr>
-                                <td class="py-1 pl-6">Pendapatan Lainnya yang Diamortisasi</td>
-                                <td class="py-1 text-right pr-2">Rp 0</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($capitalInjection, 0, ',', '.') }}
-                                </td>
-                            </tr>
+                            @if(!empty($otherIncomesData))
+                                @foreach($otherIncomesData as $oi)
+                                    <tr>
+                                        <td class="py-1 pl-6">{{ $oi['name'] }}</td>
+                                        <td class="py-1 text-right pr-2">Rp {{ number_format($oi['before'], 0, ',', '.') }}
+                                        </td>
+                                        <td class="py-1 text-right pr-2">Rp {{ number_format($oi['after'], 0, ',', '.') }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            @elseif($otherInBefore > 0 || $otherInAfter > 0)
+                                <tr>
+                                    <td class="py-1 pl-6">Pendapatan Lainnya</td>
+                                    <td class="py-1 text-right pr-2">Rp {{ number_format($otherInBefore, 0, ',', '.') }}
+                                    </td>
+                                    <td class="py-1 text-right pr-2">Rp {{ number_format($otherInAfter, 0, ',', '.') }}</td>
+                                </tr>
+                            @endif
 
                             <!-- b. Total Beban -->
                             <tr class="font-bold bg-gray-100">
@@ -1274,16 +1294,6 @@
                                     </td>
                                 </tr>
                             @endforeach
-                            <tr>
-                                <td class="py-1 pl-8">Beban Depresiasi Aset Tetap / Inventaris</td>
-                                <td class="py-1 text-right pr-2">Rp 0</td>
-                                <td class="py-1 text-right pr-2">Rp 0</td>
-                            </tr>
-                            <tr>
-                                <td class="py-1 pl-8">Beban Lainnya yang Diamortisasi</td>
-                                <td class="py-1 text-right pr-2">Rp 0</td>
-                                <td class="py-1 text-right pr-2">Rp 0</td>
-                            </tr>
 
                             <!-- Beban Rumah Tangga -->
                             <tr class="font-bold">
@@ -1531,9 +1541,17 @@
                                 @endif
                                 <table class="mpk-table text-[9px] mb-3">
                                     <tr>
-                                        <td colspan="4" class="mpk-header-bg text-xs uppercase py-1">
-                                            AGUNAN #{{ $colIndex + 1 }}
-                                            {{ $collateral->type === 'certificate' ? 'SERTIFIKAT (TANAH/BANGUNAN)' : 'KENDARAAN BERMOTOR (BPKB)' }}
+                                        <td colspan="4" class="mpk-header-bg text-xs py-1">
+                                            <div class="flex justify-between items-center px-1 font-bold w-full">
+                                                <span class="uppercase">
+                                                    AGUNAN #{{ $colIndex + 1 }}
+                                                    {{ $collateral->type === 'certificate' ? 'SERTIFIKAT (TANAH/BANGUNAN)' : 'KENDARAAN BERMOTOR (BPKB)' }}
+                                                </span>
+                                                <span class="normal-case">
+                                                    Tanggal Survei:
+                                                    {{ !empty($collateral->survey_date) ? \Carbon\Carbon::parse($collateral->survey_date)->format('d/m/Y') : '-' }}
+                                                </span>
+                                            </div>
                                         </td>
                                     </tr>
                                     <tr>
@@ -1673,23 +1691,26 @@
                                                         </table>
                                                     </div>
                                                     <div class="flex gap-2">
-                                                        @if($collateral->type === 'certificate' && $collateral->property_image_4)
+                                                        @php
+                                                            $locPhoto = null;
+                                                            if ($collateral->type === 'certificate') {
+                                                                $locPhoto = $collateral->property_image_4 ?? $collateral->photos->firstWhere('sort_order', 4)?->path ?? $collateral->photos->values()->get(3)?->path;
+                                                            } else {
+                                                                $locPhoto = $collateral->vehicle_image_4 ?? $collateral->photos->firstWhere('sort_order', 4)?->path ?? $collateral->photos->values()->get(3)?->path;
+                                                            }
+                                                        @endphp
+                                                        @if($locPhoto)
                                                             <div
                                                                 class="border border-gray-400 p-[2px] bg-white w-48 h-24 overflow-hidden relative">
-                                                                <img src="{{ route('media.evaluations', ['type' => 'collaterals', 'filename' => $collateral->property_image_4]) }}"
+                                                                <img src="{{ route('media.collaterals', [$collateral->id, basename($locPhoto)]) }}"
                                                                     alt="Foto Lokasi" class="w-full h-full object-cover">
-                                                            </div>
-                                                        @elseif($collateral->type === 'vehicle' && $collateral->vehicle_image_4)
-                                                            <div
-                                                                class="border border-gray-400 p-[2px] bg-white w-48 h-24 overflow-hidden relative">
-                                                                <img src="{{ route('media.evaluations', ['type' => 'collaterals', 'filename' => $collateral->vehicle_image_4]) }}"
-                                                                    alt="Foto Lokasi Kendaraan" class="w-full h-full object-cover">
                                                             </div>
                                                         @endif
                                                         @if($collateral->path_distance)
                                                             <div class="text-[8px] text-center">
                                                                 <div class="font-bold">Jarak dari
-                                                                    {{ $evaluation->office_branch ?? 'Kantor Pusat' }}</div>
+                                                                    {{ $evaluation->office_branch ?? 'Kantor Pusat' }}
+                                                                </div>
                                                                 <div>{{ number_format($collateral->path_distance, 1) }} km</div>
                                                             </div>
                                                         @endif
@@ -1705,12 +1726,9 @@
 
                                     <!-- Foto Dokumen Agunan -->
                                     @php
-                                        $hasPhotos = false;
-                                        if ($collateral->type === 'certificate') {
-                                            $hasPhotos = $collateral->property_image_1 || $collateral->property_image_2 || $collateral->property_image_3;
-                                        } else {
-                                            $hasPhotos = $collateral->vehicle_image_1 || $collateral->vehicle_image_2 || $collateral->vehicle_image_3;
-                                        }
+                                        $colPhotos = $collateral->photos;
+                                        $hasPhotos = $colPhotos && $colPhotos->isNotEmpty();
+                                        $colPhotosCount = $hasPhotos ? $colPhotos->count() : 0;
                                     @endphp
                                     @if($hasPhotos)
                                         <tr>
@@ -1720,49 +1738,25 @@
                                         </tr>
                                         <tr>
                                             <td colspan="4" class="p-2">
-                                                <div class="flex gap-3 justify-center flex-wrap">
-                                                    @if($collateral->type === 'certificate')
-                                                        @php
-                                                            $certImages = [
-                                                                ['field' => 'property_image_1', 'label' => 'Foto Jaminan 1'],
-                                                                ['field' => 'property_image_2', 'label' => 'Foto Jaminan 2'],
-                                                                ['field' => 'property_image_3', 'label' => 'Foto Jaminan 3'],
-                                                            ];
-                                                        @endphp
-                                                        @foreach($certImages as $img)
-                                                            @if($collateral->{$img['field']})
-                                                                <div class="text-center">
-                                                                    <div
-                                                                        class="border border-gray-400 p-[2px] bg-white w-48 h-24 overflow-hidden">
-                                                                        <img src="{{ route('media.evaluations', ['type' => 'collaterals', 'filename' => $collateral->{$img['field']}]) }}"
-                                                                            alt="{{ $img['label'] }}" class="w-full h-full object-cover">
-                                                                    </div>
-                                                                    <p class="text-[8px] text-gray-500 mt-1">{{ $img['label'] }}</p>
-                                                                </div>
-                                                            @endif
-                                                        @endforeach
-                                                    @else
-                                                        @php
-                                                            $vehImages = [
-                                                                ['field' => 'vehicle_image_1', 'label' => 'Foto Depan Tampak Plat'],
-                                                                ['field' => 'vehicle_image_2', 'label' => 'Foto Samping'],
-                                                                ['field' => 'vehicle_image_3', 'label' => 'Foto Belakang '],
-                                                            ];
-                                                        @endphp
-                                                        @foreach($vehImages as $img)
-                                                            @if($collateral->{$img['field']})
-                                                                <div class="text-center">
-                                                                    <div
-                                                                        class="border border-gray-400 p-[2px] bg-white w-52 h-36 overflow-hidden">
-                                                                        <img src="{{ route('media.evaluations', ['type' => 'collaterals', 'filename' => $collateral->{$img['field']}]) }}"
-                                                                            alt="{{ $img['label'] }}" class="w-full h-full object-cover">
-                                                                    </div>
-                                                                    <p class="text-[8px] text-gray-500 mt-1">{{ $img['label'] }}</p>
-                                                                </div>
-                                                            @endif
-                                                        @endforeach
+                                                @if($colPhotosCount >= 4)
+                                                    <div class="grid grid-cols-2 gap-3 justify-items-center mx-auto w-fit"
+                                                        style="width: fit-content;">
+                                                @else
+                                                        <div class="flex gap-3 justify-center">
                                                     @endif
-                                                </div>
+                                                        @foreach($colPhotos as $index => $photo)
+                                                            @php
+                                                                $pFilename = basename($photo->path);
+                                                            @endphp
+                                                            <div class="text-center">
+                                                                <div
+                                                                    class="border border-gray-400 p-[2px] bg-white w-[335px] h-[210px] overflow-hidden flex items-center justify-center">
+                                                                    <img src="{{ route('media.collaterals', [$collateral->id, $pFilename]) }}"
+                                                                        alt="Foto Agunan" class="w-full h-full object-cover">
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
                                             </td>
                                         </tr>
                                     @endif
@@ -1772,14 +1766,14 @@
                                 <div class="mt-8 flex justify-between px-20 text-[10px] w-full"
                                     style="page-break-inside: avoid;">
                                     <div class="text-center">
+                                        <p class="mb-16">Disurvei Oleh,</p>
+                                        <p class="font-bold">({{ $evaluation->user->name }})</p>
+                                        <p>Account Officer (AO)</p>
+                                    </div>
+                                    <div class="text-center">
                                         <p class="mb-16">Mengetahui,</p>
                                         <p class="font-bold">(Moch. Arif Priyadi)</p>
                                         <p>Kabag. Kredit</p>
-                                    </div>
-                                    <div class="text-center">
-                                        <p class="mb-16">Dibuat Oleh,</p>
-                                        <p class="font-bold">({{ $evaluation->user->name }})</p>
-                                        <p>Account Officer (AO)</p>
                                     </div>
                                 </div>
                             @endforeach
@@ -1817,53 +1811,31 @@
                             $monthlyPrincipal = $evaluation->installment_proposed_principal ?? 0;
                             $monthlyInstallment = $evaluation->installment_proposed_total ?? 0;
 
-                            // Rekomendasi max
-                            $netIncome = max(0, ($evaluation->cash_in_total_before ?? 0) - ($evaluation->cash_out_total_before ?? 0));
-                            $rpcRatioVal = ($evaluation->rpc_ratio ?? 0) / 100;
-                            $incomeRpcLimit = ($evaluation->net_cash_flow_before ?? 0) * $rpcRatioVal;
-
-                            if ($netIncome > $incomeRpcLimit) {
-                                $numerator = $incomeRpcLimit;
-                            } else {
-                                $numerator = $netIncome;
+                            // Rekomendasi max using latest formula from LoanCalculatorService
+                            $loanCalcService = app(\App\Services\LoanCalculatorService::class);
+                            $seasonalRev = (float) ($evaluation->cash_in_seasonal_before ?? 0);
+                            $maxLoanLimit = (float) ($evaluation->max_loan ?? 0);
+                            if ($maxLoanLimit <= 0) {
+                                $maxLoanLimit = $loanCalcService->calculateMaxLoan(
+                                    (float) ($evaluation->net_cash_flow_before ?? 0),
+                                    (float) ($evaluation->rpc_ratio ?? 70),
+                                    (int) ($evaluation->loan_term_months ?? 0),
+                                    (float) ($evaluation->loan_interest_rate ?? 0),
+                                    (string) ($evaluation->loan_type ?? 'Pinjaman Angsuran'),
+                                    $seasonalRev
+                                );
                             }
 
-                            $ratePerYear = $interestRate;
-                            $ratePerMonth = $ratePerYear / 1200; // (% / 1200 because percentage)
-
-                            $limit = 0;
-                            if ($tenor > 0) {
-                                if ($evaluation->loan_type === 'Pinjaman Anuitas') {
-                                    if ($ratePerMonth == 0) {
-                                        $limit = $numerator * $tenor;
-                                    } else {
-                                        // numerator x (1 - ((1 + (loan_term_months%/12))^-loan_tenor)/(loan_term_months%/12))
-                                        $pvFactor = (1 - pow(1 + $ratePerMonth, -$tenor)) / $ratePerMonth;
-                                        $limit = $numerator * $pvFactor;
-                                    }
-                                } elseif ($evaluation->loan_type === 'Pinjaman Musiman') {
-                                    // numerator / (loan_term_months%/12)
-                                    if ($ratePerMonth > 0) {
-                                        $limit = $numerator / $ratePerMonth;
-                                    } else {
-                                        $limit = 0;
-                                    }
-                                } else {
-                                    // Default to 'Pinjaman Angsuran'
-                                    // (numerator x loan_tenor) / (1 + ((loan_term_months%/12) x loan_tenor))
-                                    $limit = ($numerator * $tenor) / (1 + ($ratePerMonth * $tenor));
-                                }
-                            }
-                            $maxLoanLimit = floor($limit / 1000000) * 1000000;
-
-                            // Rekomendasi installment
-                            $recMonthlyInterest = round(($maxLoanLimit * ($interestRate / 100)) / 12);
-                            if ($evaluation->loan_type === 'Pinjaman Musiman') {
-                                $recMonthlyPrincipal = 0;
-                            } else {
-                                $recMonthlyPrincipal = round($maxLoanLimit / ($tenor > 0 ? $tenor : 1));
-                            }
-                            $recMonthlyInstallment = round($recMonthlyInterest + $recMonthlyPrincipal);
+                            // Rekomendasi installment using LoanCalculatorService
+                            $recInstallmentData = $loanCalcService->calculateInstallment(
+                                $maxLoanLimit,
+                                (float) $interestRate,
+                                (int) $tenor,
+                                (string) ($evaluation->loan_type ?? 'Pinjaman Angsuran')
+                            );
+                            $recMonthlyInterest = $recInstallmentData['interest'];
+                            $recMonthlyPrincipal = $recInstallmentData['principal'];
+                            $recMonthlyInstallment = $recInstallmentData['installment'];
 
                             // Costs
                             $loanProvisionCost = $evaluation->loan_provision_cost ?? 0;
@@ -1877,13 +1849,13 @@
                             $provisionRate = $evaluation->loan_provision_rate ?? 0;
                             $adminRate = $evaluation->loan_admin_rate ?? 0;
 
-                            // Rekomendasi costs
-                            $rekProvision = $evaluation->rekomendasi_loan_provision_cost ?? 0;
-                            $rekAdmin = $evaluation->rekomendasi_loan_administration_cost ?? 0;
-                            $rekStamp = $evaluation->rekomendasi_loan_duty_stamp_cost ?? 0;
-                            $rekNotary = $evaluation->rekomendasi_loan_notary_public_cost ?? 0;
-                            $rekInsurance = $evaluation->rekomendasi_loan_insurance_cost ?? 0;
-                            $rekOther = $evaluation->rekomendasi_loan_other_cost ?? 0;
+                            // Rekomendasi costs followed by plafond rekomendasi maks pencairan ($maxLoanLimit) instead of realisasi
+                            $rekProvision = round($maxLoanLimit * ($provisionRate / 100));
+                            $rekAdmin = round($maxLoanLimit * ($adminRate / 100));
+                            $rekStamp = $loanStampDuty;
+                            $rekNotary = $loanNotary;
+                            $rekInsurance = $loanInsurance;
+                            $rekOther = $loanOtherCost;
                             $rekTotalCost = $rekProvision + $rekAdmin + $rekStamp + $rekNotary + $rekInsurance + $rekOther;
 
                             // Final balances
@@ -1904,14 +1876,14 @@
                                     Pencairan</td>
                             </tr>
 
-                            <!-- f. Realisasi BPR -->
+                            <!-- Realisasi BPR -->
                             <tr class="font-bold bg-amber-50">
-                                <td colspan="3" class="py-1 pl-2">f. Realisasi Kredit / Pembiayaan dari BPR</td>
+                                <td colspan="3" class="py-1 pl-2">Realisasi Kredit / Pembiayaan dari BPR</td>
                             </tr>
 
-                            <!-- f1 Plafond -->
+                            <!-- Plafond -->
                             <tr class="bg-green-50">
-                                <td class="py-1 pl-4 font-bold">f1. Plafond Realisasi</td>
+                                <td class="py-1 pl-4 font-bold">Plafond Realisasi</td>
                                 <td class="py-1 text-right pr-2 font-bold">Rp
                                     {{ number_format($loanAmount, 0, ',', '.') }}
                                 </td>
@@ -1920,9 +1892,9 @@
                                 </td>
                             </tr>
 
-                            <!-- f2 Beban Realisasi -->
+                            <!-- Beban Realisasi -->
                             <tr>
-                                <td class="py-1 pl-4 font-bold">f2. Beban Realisasi</td>
+                                <td class="py-1 pl-4 font-bold">Beban Realisasi</td>
                                 <td class="py-1 text-right pr-2 font-bold">Rp
                                     {{ number_format($loanTotalCost, 0, ',', '.') }}
                                 </td>
@@ -1942,91 +1914,55 @@
                                 </td>
                                 <td class="py-1 text-right pr-2">Rp {{ number_format($rekAdmin, 0, ',', '.') }}</td>
                             </tr>
-                            <tr>
-                                <td class="py-1 pl-8">Biaya Materai</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($loanStampDuty, 0, ',', '.') }}
-                                </td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($rekStamp, 0, ',', '.') }}</td>
-                            </tr>
+                            @if (($loanStampDuty ?? 0) > 0 || ($rekStamp ?? 0) > 0)
+                                <tr>
+                                    <td class="py-1 pl-8">Biaya Materai</td>
+                                    <td class="py-1 text-right pr-2">
+                                        {{ ($loanStampDuty ?? 0) > 0 ? 'Rp ' . number_format($loanStampDuty, 0, ',', '.') : '-' }}
+                                    </td>
+                                    <td class="py-1 text-right pr-2">
+                                        {{ ($rekStamp ?? 0) > 0 ? 'Rp ' . number_format($rekStamp, 0, ',', '.') : '-' }}
+                                    </td>
+                                </tr>
+                            @endif
                             <tr>
                                 <td class="py-1 pl-8">Biaya Notaris</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($loanNotary, 0, ',', '.') }}</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($rekNotary, 0, ',', '.') }}</td>
+                                <td class="py-1 text-right pr-2">
+                                    {{ ($loanNotary ?? 0) > 0 ? 'Rp ' . number_format($loanNotary, 0, ',', '.') : 'Sesuai Tarif Notaris' }}
+                                </td>
+                                <td class="py-1 text-right pr-2">
+                                    {{ ($rekNotary ?? 0) > 0 ? 'Rp ' . number_format($rekNotary, 0, ',', '.') : 'Sesuai Tarif Notaris' }}
+                                </td>
                             </tr>
                             <tr>
                                 <td class="py-1 pl-8">Biaya Asuransi</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($loanInsurance, 0, ',', '.') }}
+                                <td class="py-1 text-right pr-2">
+                                    {{ ($loanInsurance ?? 0) > 0 ? 'Rp ' . number_format($loanInsurance, 0, ',', '.') : 'Sesuai Tarif Asuransi' }}
                                 </td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($rekInsurance, 0, ',', '.') }}</td>
+                                <td class="py-1 text-right pr-2">
+                                    {{ ($rekInsurance ?? 0) > 0 ? 'Rp ' . number_format($rekInsurance, 0, ',', '.') : 'Sesuai Tarif Asuransi' }}
+                                </td>
                             </tr>
                             <tr>
                                 <td class="py-1 pl-8">Biaya Lainnya</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($loanOtherCost, 0, ',', '.') }}
+                                <td class="py-1 text-right pr-2">
+                                    {{ ($loanOtherCost ?? 0) > 0 ? 'Rp ' . number_format($loanOtherCost, 0, ',', '.') : 'Tidak Ada' }}
                                 </td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($rekOther, 0, ',', '.') }}</td>
-                            </tr>
-
-                            <!-- f3 Beban Cicilan -->
-                            <tr class="bg-orange-50">
-                                <td class="py-1 pl-4 font-bold">f3. Beban Cicilan</td>
-                                <td class="py-1 text-right pr-2 font-bold">Rp
-                                    {{ number_format($monthlyInstallment, 0, ',', '.') }}
-                                </td>
-                                <td class="py-1 text-right pr-2 font-bold">Rp
-                                    {{ number_format($recMonthlyInstallment, 0, ',', '.') }}
+                                <td class="py-1 text-right pr-2">
+                                    {{ ($rekOther ?? 0) > 0 ? 'Rp ' . number_format($rekOther, 0, ',', '.') : 'Tidak Ada' }}
                                 </td>
                             </tr>
                             <tr>
-                                <td class="py-1 pl-8">Bunga Flat p.a ({{ $interestRate }}%)</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($monthlyInterest, 0, ',', '.') }}
-                                </td>
-                                <td class="py-1 text-right pr-2">Rp
-                                    {{ number_format($recMonthlyInterest, 0, ',', '.') }}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="py-1 pl-8">Cicilan Pokok</td>
-                                <td class="py-1 text-right pr-2">Rp {{ number_format($monthlyPrincipal, 0, ',', '.') }}
-                                </td>
-                                <td class="py-1 text-right pr-2">Rp
-                                    {{ number_format($recMonthlyPrincipal, 0, ',', '.') }}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="py-1 pl-8">Tenor (Bulan)</td>
+                                <td class="py-1 pl-4 font-bold">Tenor (Bulan)</td>
                                 <td colspan="2" class="py-1 text-center font-bold">{{ $tenor }} Bulan</td>
                             </tr>
-                        </table>
-
-                        <!-- Saldo Akhir -->
-                        <table class="mpk-table text-[9px] mb-0 mt-3">
-                            <tr>
-                                <td class="mpk-header-bg text-xs py-1" style="width: 40%;">Keterangan Saldo Akhir</td>
-                                <td class="mpk-header-bg text-xs py-1 text-center" style="width: 30%;">Sebelum Pencairan
+                            <tr class="font-bold bg-slate-100 border-t border-slate-300">
+                                <td class="py-1 pl-4 font-bold">Total Pencairan Bersih</td>
+                                <td class="py-1 text-right pr-2 font-bold">
+                                    Rp {{ number_format($loanAmount - $loanTotalCost, 0, ',', '.') }}
                                 </td>
-                                <td class="mpk-header-bg text-xs py-1 text-center" style="width: 30%;">Setelah Pencairan
-                                </td>
-                            </tr>
-
-                            <!-- g. Saldo Akhir Kas & Bank -->
-                            <tr class="font-bold" style="background-color: #0f172a !important; color: white;">
-                                <td class="py-1.5 pl-2">g. Saldo Akhir Kas & Bank (e - f1 + f2 - f3)</td>
-                                <td class="py-1.5 text-right pr-2 {{ $cashBankTotalBefore < 0 ? 'text-red-300' : '' }}">
-                                    Rp
-                                    {{ $cashBankTotalBefore < 0 ? '(' . number_format(abs($cashBankTotalBefore), 0, ',', '.') . ')' : number_format($cashBankTotalBefore, 0, ',', '.') }}
-                                </td>
-                                <td class="py-1.5 text-right pr-2 {{ $cashBankTotalAfter < 0 ? 'text-red-300' : '' }}">
-                                    Rp
-                                    {{ $cashBankTotalAfter < 0 ? '(' . number_format(abs($cashBankTotalAfter), 0, ',', '.') . ')' : number_format($cashBankTotalAfter, 0, ',', '.') }}
-                                </td>
-                            </tr>
-
-                            <!-- h. Saldo Baki Debet -->
-                            <tr class="font-bold bg-gray-100">
-                                <td class="py-1.5 pl-2">h. Saldo Baki Debet</td>
-                                <td class="py-1.5 text-right pr-2">Rp {{ number_format($loanRemBefore, 0, ',', '.') }}
-                                </td>
-                                <td class="py-1.5 text-right pr-2">Rp {{ number_format($loanRemAfter, 0, ',', '.') }}
+                                <td class="py-1 text-right pr-2 font-bold">
+                                    Rp {{ number_format($maxLoanLimit - $rekTotalCost, 0, ',', '.') }}
                                 </td>
                             </tr>
                         </table>
@@ -2743,11 +2679,13 @@
                                 <td class="pb-1 border-r-0 border-l border-gray-600">Jatuh Tempo</td>
                                 <td class="pb-1">: {{ $maturityDate ?? '-' }}</td>
                             </tr>
+                            @if(str_contains(strtolower($evaluation->loan_type ?? ''), 'musiman'))
                             <tr>
                                 <td class="pb-1 border-r-0">Sumber Pelunasan Jatuh Tempo</td>
                                 <td class="pb-1" colspan="3">: {{ $evaluation->seasonal_loan_repayment_source ?? '-' }}
                                 </td>
                             </tr>
+                            @endif
                         </table>
 
                         <!-- Pertimbangan -->
@@ -2807,7 +2745,7 @@
                             <tr>
                                 <td class="pb-1">Biaya Provisi
                                     <span class="float-right">: Rp
-                                        {{ number_format($evaluation->loan_provision_cost ?? 0, 2, ',', '.') }}</span>
+                                        {{ number_format($evaluation->loan_provision_cost ?? 0, 0, ',', '.') }}</span>
                                 </td>
                                 <td class="pb-1 border-l border-gray-600">Biaya Asuransi Jiwa
                                     <span class="float-right">: Sesuai Tarif Asuransi</span>
@@ -2816,7 +2754,7 @@
                             <tr>
                                 <td class="pb-1">Biaya Administrasi
                                     <span class="float-right">: Rp
-                                        {{ number_format($evaluation->loan_administration_cost ?? 0, 2, ',', '.') }}</span>
+                                        {{ number_format($evaluation->loan_administration_cost ?? 0, 0, ',', '.') }}</span>
                                 </td>
                                 <td class="pb-1 border-l border-gray-600">Biaya Pengikatan dan Notaris
                                     <span class="float-right">: Sesuai Tarif Notaris</span>
@@ -3026,7 +2964,10 @@
                                 </tr>
                             </tbody>
                         </table>
-
+                    </td>
+                </tr>
+            </tbody>
+        </table>
     </div>
     </div>
 

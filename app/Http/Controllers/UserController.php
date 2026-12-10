@@ -21,7 +21,14 @@ class UserController extends Controller
             return count($parts) > 1 ? end($parts) : $permission->name;
         });
 
-        return view('users.index', compact('roles', 'permissions'));
+        $branches = ['Kantor Pusat', 'Kantor Cabang', 'Kantor Kas Mojosari'];
+        $branchUsers = \App\Models\User::with('roles')
+            ->get()
+            ->groupBy(function ($u) {
+                return $u->office_branch ?: 'Kantor Pusat';
+            });
+
+        return view('users.index', compact('roles', 'permissions', 'branches', 'branchUsers'));
     }
 
     /**
@@ -45,6 +52,7 @@ class UserController extends Controller
             'password' => 'required|string|min:8|confirmed',
             'role' => 'required|string|exists:roles,name',
             'status' => 'required|string|in:active,inactive',
+            'office_branch' => 'nullable|string|in:Kantor Pusat,Kantor Cabang,Kantor Kas Mojosari',
             'disbursement_target' => 'nullable|numeric|min:0',
         ]);
 
@@ -53,6 +61,7 @@ class UserController extends Controller
             'email' => $validated['email'],
             'username' => $validated['username'],
             'code' => $validated['code'],
+            'office_branch' => $validated['office_branch'] ?? 'Kantor Pusat',
             'password' => \Illuminate\Support\Facades\Hash::make($validated['password']),
             'status' => $validated['status'],
             'disbursement_target' => $validated['disbursement_target'] ?? 400000000,
@@ -84,6 +93,7 @@ class UserController extends Controller
             'password' => 'nullable|string|min:8|confirmed',
             'role' => 'required|string|exists:roles,name',
             'status' => 'required|string|in:active,inactive',
+            'office_branch' => 'nullable|string|in:Kantor Pusat,Kantor Cabang,Kantor Kas Mojosari',
             'disbursement_target' => 'nullable|numeric|min:0',
         ]);
 
@@ -92,6 +102,7 @@ class UserController extends Controller
             'email' => $validated['email'],
             'username' => $validated['username'],
             'code' => $validated['code'],
+            'office_branch' => $validated['office_branch'] ?? $user->office_branch,
             'status' => $validated['status'],
             'disbursement_target' => $validated['disbursement_target'] ?? $user->disbursement_target,
         ];

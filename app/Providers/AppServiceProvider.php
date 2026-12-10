@@ -26,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
+        \Illuminate\Support\Facades\Gate::policy(\App\Models\EvaluationV2::class, \App\Policies\EvaluationV2Policy::class);
+        \Illuminate\Support\Facades\Gate::policy(\App\Models\CollateralV2::class, \App\Policies\CollateralV2Policy::class);
+
         Blade::directive('indonesian_date', function ($expression) {
             return "<?php echo formatIndonesianDate($expression); ?>";
         });

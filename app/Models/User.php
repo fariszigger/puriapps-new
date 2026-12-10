@@ -7,12 +7,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasRoles;
+    use HasFactory, Notifiable, HasRoles, HasApiTokens;
 
     /**
      * The attributes that are mass assignable.
@@ -26,6 +27,7 @@ class User extends Authenticatable
         'username',
         'status',
         'code',
+        'office_branch',
         'is_online',
         'last_activity_at',
         'disbursement_target',
@@ -97,5 +99,21 @@ class User extends Authenticatable
     public function creditDisbursements()
     {
         return $this->hasMany(CreditDisbursement::class);
+    }
+
+    /**
+     * Get the mobile device tokens for push notifications.
+     */
+    public function deviceTokens()
+    {
+        return $this->hasMany(DeviceToken::class);
+    }
+
+    /**
+     * Get the evaluations (v2) created by the user.
+     */
+    public function evaluationsV2()
+    {
+        return $this->hasMany(EvaluationV2::class);
     }
 }

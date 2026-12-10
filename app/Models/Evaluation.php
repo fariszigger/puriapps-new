@@ -76,4 +76,9 @@ class Evaluation extends Model
     {
         return $this->application_id;
     }
+
+    public function shouldShowDraftWatermark(): bool
+    {
+        return ((float) $this->loan_amount >= 50000000) && ($this->approval_status !== 'approved');
+    }
 }

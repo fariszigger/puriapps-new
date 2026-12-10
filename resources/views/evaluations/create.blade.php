@@ -1722,11 +1722,11 @@
                                     </th>
                                     <th scope="col"
                                         class="px-3 py-3 text-center text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-50/50">
-                                        Sebelum Pencairan
+                                        Realisasi
                                     </th>
                                     <th scope="col"
                                         class="px-3 py-3 text-center text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50/50">
-                                        Setelah Pencairan
+                                        Proyeksi
                                     </th>
                                 </tr>
                             </thead>
@@ -2360,11 +2360,11 @@
                                     </th>
                                     <th scope="col"
                                         class="px-3 py-3 text-center text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-50/50">
-                                        Sebelum Pencairan
+                                        Realisasi
                                     </th>
                                     <th scope="col"
                                         class="px-3 py-3 text-center text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50/50">
-                                        Setelah Pencairan
+                                        Proyeksi
                                     </th>
                                 </tr>
                             </thead>

@@ -17,12 +17,12 @@
 
 @section('content')
     <div x-data="{
-        activeTab: window.location.hash === '#roles' ? 'roles' : 'users',
+        activeTab: window.location.hash === '#branches' ? 'branches' : (window.location.hash === '#roles' ? 'roles' : 'users'),
         editingRole: null,
         showCreateForm: false,
         init() {
             window.addEventListener('hashchange', () => {
-                this.activeTab = window.location.hash === '#roles' ? 'roles' : 'users';
+                this.activeTab = window.location.hash === '#branches' ? 'branches' : (window.location.hash === '#roles' ? 'roles' : 'users');
             });
         }
     }">
@@ -52,6 +52,18 @@
                         </path>
                     </svg>
                     Manajemen Role
+                </button>
+                <button @click="activeTab = 'branches'; window.location.hash = '#branches'"
+                    :class="activeTab === 'branches'
+                        ? 'border-blue-500 text-blue-600 bg-blue-50/50'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                    class="inline-flex items-center gap-2 px-5 py-3 border-b-2 text-sm font-semibold transition-all rounded-t-lg">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4">
+                        </path>
+                    </svg>
+                    Kantor Cabang
                 </button>
             </nav>
         </div>
@@ -305,6 +317,74 @@
                             @endforeach
                         </tbody>
                     </table>
+                </div>
+            </div>
+        </div>
+
+        {{-- Tab 3: Kantor Cabang --}}
+        <div x-show="activeTab === 'branches'" x-cloak x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0">
+            <div class="max-w-5xl mx-auto space-y-6">
+                {{-- Header --}}
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold tracking-tight text-gray-900">Kantor Cabang & Pelayanan</h2>
+                        <p class="mt-1 text-sm text-gray-500">Daftar cabang operasional bank dan alokasi personil / Account Officer.</p>
+                    </div>
+                </div>
+
+                {{-- Branch Cards Grid --}}
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    @foreach($branches as $branchName)
+                        @php
+                            $usersInBranch = $branchUsers->get($branchName, collect());
+                            $aoCount = $usersInBranch->filter(fn($u) => $u->hasRole('AO'))->count();
+                            $activeCount = $usersInBranch->where('status', 'active')->count();
+                        @endphp
+                        <div class="bg-white/70 backdrop-blur-md rounded-xl border border-white/60 p-6 shadow-md hover:shadow-lg transition-all flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shadow-sm">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4">
+                                            </path>
+                                        </svg>
+                                    </div>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $activeCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600' }}">
+                                        {{ $activeCount }} Aktif
+                                    </span>
+                                </div>
+                                <h3 class="text-lg font-bold text-gray-900">{{ $branchName }}</h3>
+                                <p class="text-xs text-gray-500 mt-1">
+                                    Total Personil: <span class="font-semibold text-gray-800">{{ $usersInBranch->count() }} orang</span>
+                                    ({{ $aoCount }} AO)
+                                </p>
+
+                                {{-- User List in Branch --}}
+                                <div class="mt-4 pt-3 border-t border-gray-100 space-y-2 max-h-48 overflow-y-auto pr-1">
+                                    @forelse($usersInBranch as $u)
+                                        <div class="flex items-center justify-between text-xs p-1.5 rounded-lg hover:bg-gray-50">
+                                            <div class="truncate mr-2">
+                                                <p class="font-medium text-gray-800 truncate">{{ $u->name }}</p>
+                                                <p class="text-[10px] text-gray-500 font-mono">{{ $u->roles->first()?->name ?? 'User' }} {{ $u->code ? "({$u->code})" : '' }}</p>
+                                            </div>
+                                            <span class="w-2 h-2 rounded-full flex-shrink-0 {{ $u->status === 'active' ? 'bg-emerald-500' : 'bg-rose-400' }}"></span>
+                                        </div>
+                                    @empty
+                                        <p class="text-xs text-gray-400 italic py-2">Belum ada user yang ditugaskan</p>
+                                    @endforelse
+                                </div>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
+                                <a href="{{ route('users.create') }}" class="text-xs font-medium text-blue-600 hover:text-blue-800">
+                                    + Tambah User
+                                </a>
+                                <span class="text-[11px] text-gray-400">Puri Apps Network</span>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
             </div>
         </div>

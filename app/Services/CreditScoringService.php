@@ -19,7 +19,7 @@ class CreditScoringService
 
         // Status Label Helper
         $statusLabel = function($score100) {
-            if ($score100 >= 80) return 'Baik';
+            if ($score100 >= 80) return 'Sangat Baik';
             if ($score100 >= 60) return 'Baik';
             if ($score100 >= 40) return 'Cukup';
             if ($score100 >= 20) return 'Kurang';

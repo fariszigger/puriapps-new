@@ -101,6 +101,16 @@
                     </select>
                 </div>
                 <div>
+                    <label for="office_branch" class="block mb-2 text-sm font-medium text-gray-900">Kantor Cabang</label>
+                    <select id="office_branch" name="office_branch"
+                        class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
+                        required>
+                        @foreach(['Kantor Pusat', 'Kantor Cabang', 'Kantor Kas Mojosari'] as $branch)
+                            <option value="{{ $branch }}" {{ old('office_branch', $user->office_branch ?? 'Kantor Pusat') == $branch ? 'selected' : '' }}>{{ $branch }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
                     <label for="status" class="block mb-2 text-sm font-medium text-gray-900">Status</label>
                     <select id="status" name="status"
                         class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"

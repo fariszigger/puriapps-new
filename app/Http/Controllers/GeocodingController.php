@@ -20,7 +20,7 @@ class GeocodingController extends Controller
 
         try {
             /** @var Response $response */
-            $response = Http::withHeaders([
+            $response = Http::timeout(6)->withHeaders([
                 'User-Agent' => 'PuriApps/1.0 (internal-tool)',
                 'Referer' => config('app.url'),
             ])->get("https://nominatim.openstreetmap.org/reverse", [
@@ -50,13 +50,14 @@ class GeocodingController extends Controller
 
         try {
             /** @var Response $response */
-            $response = Http::withHeaders([
+            $response = Http::timeout(6)->withHeaders([
                 'User-Agent' => 'PuriApps/1.0 (internal-tool)',
                 'Referer' => config('app.url'),
             ])->get("https://nominatim.openstreetmap.org/search", [
                 'format' => 'json',
                 'q' => $request->q,
                 'addressdetails' => 1,
+                'countrycodes' => 'id',
                 'limit' => 5,
             ]);
 

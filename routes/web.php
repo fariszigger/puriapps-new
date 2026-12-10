@@ -60,6 +60,39 @@ Route::middleware(['authentication'])->group(function () {
         Route::patch('/profile', 'update')->name('profile.update');
     });
 
+    // Evaluation V2 - Standalone Collateral Survey Routes
+    Route::prefix('v2/collaterals')->name('v2.collaterals.')->group(function () {
+        Route::get('/', \App\Livewire\CollateralsV2\Index::class)->name('index');
+        Route::get('/create', \App\Livewire\CollateralsV2\Form::class)->name('create');
+        Route::get('/{id}/edit', \App\Livewire\CollateralsV2\Form::class)->name('edit');
+    });
+
+    // Evaluation V2 - Evaluation Lifecycle Routes
+    Route::prefix('v2/evaluations')->name('v2.evaluations.')->group(function () {
+        Route::get('/customers/search', function (\Illuminate\Http\Request $request) {
+            $q = trim($request->query('q', ''));
+            if (strlen($q) < 1) {
+                return response()->json([]);
+            }
+            $customers = \App\Models\Customer::query()
+                ->where('name', 'like', "%{$q}%")
+                ->orWhere('identity_number', 'like', "%{$q}%")
+                ->orWhere('phone_number', 'like', "%{$q}%")
+                ->orderBy('name')
+                ->limit(15)
+                ->get(['id', 'name', 'identity_number', 'phone_number', 'address']);
+
+            return response()->json($customers);
+        })->name('customers.search');
+
+        Route::get('/approvals/queue', \App\Livewire\EvaluationsV2\Approvals\Queue::class)->name('approvals.queue');
+        Route::get('/approvals/pipeline', \App\Livewire\EvaluationsV2\Approvals\Pipeline::class)->name('approvals.pipeline');
+        Route::get('/', \App\Livewire\EvaluationsV2\Index::class)->name('index');
+        Route::get('/create', \App\Livewire\EvaluationsV2\Create::class)->name('create');
+        Route::get('/{evaluation}', \App\Livewire\EvaluationsV2\Show::class)->name('show');
+        Route::get('/{evaluation}/print', \App\Livewire\EvaluationsV2\PrintView::class)->name('print');
+    });
+
     // Admin only routes
     Route::middleware(['admin'])->group(function () {
         Route::resource('users', \App\Http\Controllers\UserController::class);
@@ -74,7 +107,12 @@ Route::get('/media/customers/{type}/{filename}', [\App\Http\Controllers\MediaCon
     ->name('media.customers');
 
 Route::get('/media/evaluations/{type}/{filename}', [\App\Http\Controllers\MediaController::class, 'serveEvaluationMedia'])
+    ->where('filename', '.*')
     ->name('media.evaluations');
+
+Route::get('/media/collaterals/{collateral}/{filename}', [\App\Http\Controllers\CollateralMediaController::class, 'serve'])
+    ->where('filename', '.*')
+    ->name('media.collaterals');
 
 Route::get('/media/customer-visits/{type}/{filename}', [\App\Http\Controllers\MediaController::class, 'serveCustomerVisitMedia'])
     ->name('media.customer-visits');

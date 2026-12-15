@@ -93,6 +93,10 @@
                             </li>
                         @endcan
                         <li>
+                            <a href="{{ route('offices.index') }}"
+                                class="block py-2 px-4 text-sm text-gray-700 hover:bg-gray-100">Monitoring Kantor</a>
+                        </li>
+                        <li>
                             <a href="{{ route('profile.edit') }}"
                                 class="block py-2 px-4 text-sm text-gray-700 hover:bg-gray-100">Settings</a>
                         </li>

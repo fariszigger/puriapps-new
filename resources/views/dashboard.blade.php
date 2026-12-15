@@ -821,22 +821,24 @@
                 <p class="font-normal text-gray-700">Tambahkan dan kelola perangkat GPS tracker.</p>
             </a>
         @endcan
-        <!-- Monitoring Kantor Card -->
-        <a href="{{ route('offices.index') }}"
-            class="block p-6 bg-white/40 backdrop-blur-md rounded-xl border border-white/50 shadow-xl hover:bg-white/50 transition-all duration-300 transform hover:-translate-y-1 group">
-            <div class="flex items-center justify-between mb-4">
-                <h5 class="text-xl font-bold tracking-tight text-gray-900 group-hover:text-emerald-700 transition-colors">
-                    Monitoring Kantor</h5>
-                <div class="p-3 bg-emerald-100/50 rounded-full text-emerald-600 group-hover:bg-emerald-200/50 transition-colors">
-                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                        xmlns="http://www.w3.org/2000/svg">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4">
-                        </path>
-                    </svg>
+        @hasanyrole('Admin|Direksi|Kepala Kantor Kas')
+            <!-- Monitoring Kantor Card -->
+            <a href="{{ route('offices.index') }}"
+                class="block p-6 bg-white/40 backdrop-blur-md rounded-xl border border-white/50 shadow-xl hover:bg-white/50 transition-all duration-300 transform hover:-translate-y-1 group">
+                <div class="flex items-center justify-between mb-4">
+                    <h5 class="text-xl font-bold tracking-tight text-gray-900 group-hover:text-emerald-700 transition-colors">
+                        Monitoring Kantor</h5>
+                    <div class="p-3 bg-emerald-100/50 rounded-full text-emerald-600 group-hover:bg-emerald-200/50 transition-colors">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                            xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4">
+                            </path>
+                        </svg>
+                    </div>
                 </div>
-            </div>
-            <p class="font-normal text-gray-700">Kelola data Kantor Kas dan Kantor Cabang beserta alamat.</p>
-        </a>
+                <p class="font-normal text-gray-700">Kelola data Kantor Kas dan Kantor Cabang beserta alamat.</p>
+            </a>
+        @endhasanyrole
     </div>
 @endsection

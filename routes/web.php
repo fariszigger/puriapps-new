@@ -102,50 +102,52 @@ Route::middleware(['authentication'])->group(function () {
         Route::post('/customers/{customer}/restore', [\App\Http\Controllers\CustomerController::class, 'restore'])->name('customers.restore');
     });
 
-    Route::resource('offices', \App\Http\Controllers\OfficeController::class);
+    Route::middleware(['role:Admin|Direksi|Kepala Kantor Kas'])->group(function () {
+        Route::resource('offices', \App\Http\Controllers\OfficeController::class);
 
-    // Unified Monthly Input (Add / Edit Data Bulanan)
-    Route::get('/offices/{office}/input', [\App\Http\Controllers\OfficeController::class, 'inputIndex'])->name('offices.input.index');
-    Route::get('/offices/{office}/input/{year}/{month}', [\App\Http\Controllers\OfficeController::class, 'inputForm'])
-        ->whereNumber(['year', 'month'])
-        ->name('offices.input.form');
-    Route::post('/offices/{office}/input/{year}/{month}', [\App\Http\Controllers\OfficeController::class, 'storeMonthlyInput'])
-        ->whereNumber(['year', 'month'])
-        ->name('offices.input.store');
-    Route::delete('/offices/{office}/input/{year}/{month}', [\App\Http\Controllers\OfficeController::class, 'destroyMonthlyInput'])
-        ->whereNumber(['year', 'month'])
-        ->name('offices.input.destroy');
+        // Unified Monthly Input (Add / Edit Data Bulanan)
+        Route::get('/offices/{office}/input', [\App\Http\Controllers\OfficeController::class, 'inputIndex'])->name('offices.input.index');
+        Route::get('/offices/{office}/input/{year}/{month}', [\App\Http\Controllers\OfficeController::class, 'inputForm'])
+            ->whereNumber(['year', 'month'])
+            ->name('offices.input.form');
+        Route::post('/offices/{office}/input/{year}/{month}', [\App\Http\Controllers\OfficeController::class, 'storeMonthlyInput'])
+            ->whereNumber(['year', 'month'])
+            ->name('offices.input.store');
+        Route::delete('/offices/{office}/input/{year}/{month}', [\App\Http\Controllers\OfficeController::class, 'destroyMonthlyInput'])
+            ->whereNumber(['year', 'month'])
+            ->name('offices.input.destroy');
 
-    // Saving Product Types & Expense Types Management
-    Route::post('/offices/{office}/saving-products', [\App\Http\Controllers\OfficeController::class, 'storeSavingProduct'])->name('offices.saving.products.store');
-    Route::delete('/offices/{office}/saving-products/{product}', [\App\Http\Controllers\OfficeController::class, 'destroySavingProduct'])->name('offices.saving.products.destroy');
-    Route::post('/offices/{office}/expense-types', [\App\Http\Controllers\OfficeController::class, 'storeExpenseType'])->name('offices.expense.types.store');
-    Route::delete('/offices/{office}/expense-types/{expenseType}', [\App\Http\Controllers\OfficeController::class, 'destroyExpenseType'])->name('offices.expense.types.destroy');
+        // Saving Product Types & Expense Types Management
+        Route::post('/offices/{office}/saving-products', [\App\Http\Controllers\OfficeController::class, 'storeSavingProduct'])->name('offices.saving.products.store');
+        Route::delete('/offices/{office}/saving-products/{product}', [\App\Http\Controllers\OfficeController::class, 'destroySavingProduct'])->name('offices.saving.products.destroy');
+        Route::post('/offices/{office}/expense-types', [\App\Http\Controllers\OfficeController::class, 'storeExpenseType'])->name('offices.expense.types.store');
+        Route::delete('/offices/{office}/expense-types/{expenseType}', [\App\Http\Controllers\OfficeController::class, 'destroyExpenseType'])->name('offices.expense.types.destroy');
 
-    // Read-only Result Views & Exports
-    Route::get('/offices/{office}/credit', [\App\Http\Controllers\OfficeController::class, 'credit'])->name('offices.credit');
-    Route::get('/offices/{office}/credit/pdf', [\App\Http\Controllers\OfficeController::class, 'creditPdf'])->name('offices.credit.pdf');
-    Route::get('/offices/{office}/credit/xls', [\App\Http\Controllers\OfficeController::class, 'creditXls'])->name('offices.credit.xls');
+        // Read-only Result Views & Exports
+        Route::get('/offices/{office}/credit', [\App\Http\Controllers\OfficeController::class, 'credit'])->name('offices.credit');
+        Route::get('/offices/{office}/credit/pdf', [\App\Http\Controllers\OfficeController::class, 'creditPdf'])->name('offices.credit.pdf');
+        Route::get('/offices/{office}/credit/xls', [\App\Http\Controllers\OfficeController::class, 'creditXls'])->name('offices.credit.xls');
 
-    Route::get('/offices/{office}/saving', [\App\Http\Controllers\OfficeController::class, 'saving'])->name('offices.saving');
-    Route::get('/offices/{office}/saving/pdf', [\App\Http\Controllers\OfficeController::class, 'savingPdf'])->name('offices.saving.pdf');
-    Route::get('/offices/{office}/saving/xls', [\App\Http\Controllers\OfficeController::class, 'savingXls'])->name('offices.saving.xls');
+        Route::get('/offices/{office}/saving', [\App\Http\Controllers\OfficeController::class, 'saving'])->name('offices.saving');
+        Route::get('/offices/{office}/saving/pdf', [\App\Http\Controllers\OfficeController::class, 'savingPdf'])->name('offices.saving.pdf');
+        Route::get('/offices/{office}/saving/xls', [\App\Http\Controllers\OfficeController::class, 'savingXls'])->name('offices.saving.xls');
 
-    Route::get('/offices/{office}/pendapatan-pengeluaran', [\App\Http\Controllers\OfficeController::class, 'financial'])->name('offices.financial');
-    Route::get('/offices/{office}/pendapatan-pengeluaran/pdf', [\App\Http\Controllers\OfficeController::class, 'financialPdf'])->name('offices.financial.pdf');
-    Route::get('/offices/{office}/pendapatan-pengeluaran/xls', [\App\Http\Controllers\OfficeController::class, 'financialXls'])->name('offices.financial.xls');
+        Route::get('/offices/{office}/pendapatan-pengeluaran', [\App\Http\Controllers\OfficeController::class, 'financial'])->name('offices.financial');
+        Route::get('/offices/{office}/pendapatan-pengeluaran/pdf', [\App\Http\Controllers\OfficeController::class, 'financialPdf'])->name('offices.financial.pdf');
+        Route::get('/offices/{office}/pendapatan-pengeluaran/xls', [\App\Http\Controllers\OfficeController::class, 'financialXls'])->name('offices.financial.xls');
 
-    Route::get('/offices/{office}/revenue', [\App\Http\Controllers\OfficeController::class, 'revenue'])->name('offices.revenue');
-    Route::get('/offices/{office}/revenue/pdf', [\App\Http\Controllers\OfficeController::class, 'revenuePdf'])->name('offices.revenue.pdf');
-    Route::get('/offices/{office}/revenue/xls', [\App\Http\Controllers\OfficeController::class, 'revenueXls'])->name('offices.revenue.xls');
+        Route::get('/offices/{office}/revenue', [\App\Http\Controllers\OfficeController::class, 'revenue'])->name('offices.revenue');
+        Route::get('/offices/{office}/revenue/pdf', [\App\Http\Controllers\OfficeController::class, 'revenuePdf'])->name('offices.revenue.pdf');
+        Route::get('/offices/{office}/revenue/xls', [\App\Http\Controllers\OfficeController::class, 'revenueXls'])->name('offices.revenue.xls');
 
-    Route::get('/offices/{office}/cost', [\App\Http\Controllers\OfficeController::class, 'cost'])->name('offices.cost');
-    Route::get('/offices/{office}/cost/pdf', [\App\Http\Controllers\OfficeController::class, 'costPdf'])->name('offices.cost.pdf');
-    Route::get('/offices/{office}/cost/xls', [\App\Http\Controllers\OfficeController::class, 'costXls'])->name('offices.cost.xls');
+        Route::get('/offices/{office}/cost', [\App\Http\Controllers\OfficeController::class, 'cost'])->name('offices.cost');
+        Route::get('/offices/{office}/cost/pdf', [\App\Http\Controllers\OfficeController::class, 'costPdf'])->name('offices.cost.pdf');
+        Route::get('/offices/{office}/cost/xls', [\App\Http\Controllers\OfficeController::class, 'costXls'])->name('offices.cost.xls');
 
-    Route::get('/offices/{office}/summary', [\App\Http\Controllers\OfficeController::class, 'summary'])->name('offices.summary');
-    Route::get('/offices/{office}/summary/pdf', [\App\Http\Controllers\OfficeController::class, 'summaryPdf'])->name('offices.summary.pdf');
-    Route::get('/offices/{office}/summary/xls', [\App\Http\Controllers\OfficeController::class, 'summaryXls'])->name('offices.summary.xls');
+        Route::get('/offices/{office}/summary', [\App\Http\Controllers\OfficeController::class, 'summary'])->name('offices.summary');
+        Route::get('/offices/{office}/summary/pdf', [\App\Http\Controllers\OfficeController::class, 'summaryPdf'])->name('offices.summary.pdf');
+        Route::get('/offices/{office}/summary/xls', [\App\Http\Controllers\OfficeController::class, 'summaryXls'])->name('offices.summary.xls');
+    });
 });
 
 Route::get('/media/customers/{type}/{filename}', [\App\Http\Controllers\MediaController::class, 'serveCustomerMedia'])

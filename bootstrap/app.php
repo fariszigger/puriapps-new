@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'authentication' => \App\Http\Middleware\Authentication::class,
             'admin' => \App\Http\Middleware\Admin::class,
+            'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
         ]);
 
         $middleware->web(append: [

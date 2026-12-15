@@ -18,7 +18,9 @@ class OfficeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $adminRole = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
         $this->user = User::factory()->create();
+        $this->user->assignRole($adminRole);
     }
 
     public function test_dashboard_displays_monitoring_kantor_menu(): void
@@ -28,6 +30,26 @@ class OfficeTest extends TestCase
         $response->assertOk();
         $response->assertSee('Monitoring Kantor');
         $response->assertSee(route('offices.index'));
+    }
+
+    public function test_monitoring_kantor_is_restricted_to_allowed_roles(): void
+    {
+        $aoRole = Role::firstOrCreate(['name' => 'AO', 'guard_name' => 'web']);
+        $direksiRole = Role::firstOrCreate(['name' => 'Direksi', 'guard_name' => 'web']);
+        $kepalaRole = Role::firstOrCreate(['name' => 'Kepala Kantor Kas', 'guard_name' => 'web']);
+
+        $aoUser = User::factory()->create();
+        $aoUser->assignRole($aoRole);
+
+        $this->actingAs($aoUser)->get(route('home'))->assertOk()->assertDontSee('Monitoring Kantor');
+        $this->actingAs($aoUser)->get(route('offices.index'))->assertForbidden();
+
+        foreach ([$direksiRole, $kepalaRole] as $role) {
+            $u = User::factory()->create();
+            $u->assignRole($role);
+            $this->actingAs($u)->get(route('home'))->assertOk()->assertSee('Monitoring Kantor');
+            $this->actingAs($u)->get(route('offices.index'))->assertOk();
+        }
     }
 
     public function test_can_create_kantor_cabang_and_kantor_kas_with_address(): void

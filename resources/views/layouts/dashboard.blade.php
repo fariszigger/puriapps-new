@@ -92,10 +92,12 @@
                                     class="block py-2 px-4 text-sm text-gray-700 hover:bg-gray-100">Manajemen GPS</a>
                             </li>
                         @endcan
-                        <li>
-                            <a href="{{ route('offices.index') }}"
-                                class="block py-2 px-4 text-sm text-gray-700 hover:bg-gray-100">Monitoring Kantor</a>
-                        </li>
+                        @hasanyrole('Admin|Direksi|Kepala Kantor Kas')
+                            <li>
+                                <a href="{{ route('offices.index') }}"
+                                    class="block py-2 px-4 text-sm text-gray-700 hover:bg-gray-100">Monitoring Kantor</a>
+                            </li>
+                        @endhasanyrole
                         <li>
                             <a href="{{ route('profile.edit') }}"
                                 class="block py-2 px-4 text-sm text-gray-700 hover:bg-gray-100">Settings</a>

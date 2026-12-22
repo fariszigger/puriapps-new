@@ -9,9 +9,19 @@ use Illuminate\Support\Facades\Storage;
 
 class CustomerVisitController extends Controller
 {
+    private function canAccessManualVisit($user): bool
+    {
+        if (!$user || $user->hasRole('AO')) {
+            return false;
+        }
+
+        return $user->roles->contains(fn ($role) => stripos($role->name, 'admin') !== false);
+    }
+
     public function index()
     {
-        return view('customer-visits.index');
+        $canManualVisit = $this->canAccessManualVisit(auth()->user());
+        return view('customer-visits.index', compact('canManualVisit'));
     }
 
     public function create()
@@ -23,13 +33,58 @@ class CustomerVisitController extends Controller
                 $q->whereIn('name', ['AO', 'Kabag']);
             })
             ->get();
-        return view('customer-visits.create', compact('customers', 'otherUsers'));
+        $isManual = false;
+        $aoUsers = collect();
+        return view('customer-visits.create', compact('customers', 'otherUsers', 'isManual', 'aoUsers'));
+    }
+
+    public function createManual()
+    {
+        if (!$this->canAccessManualVisit(auth()->user())) {
+            abort(403);
+        }
+
+        $customers = Customer::orderBy('id', 'desc')->get();
+        $aoUsers = \App\Models\User::role('AO')->orderBy('name')->get(['id', 'name', 'code']);
+        $otherUsers = \App\Models\User::where('id', '!=', auth()->id())
+            ->whereHas('roles', function ($q) {
+                $q->whereIn('name', ['AO', 'Kabag']);
+            })
+            ->get();
+        $isManual = true;
+
+        return view('customer-visits.create', compact('customers', 'otherUsers', 'isManual', 'aoUsers'));
     }
 
     public function store(Request $request)
     {
         if (auth()->user()->cannot('create customer-visits')) abort(403);
-        $validated = $request->validate([
+
+        $this->validateVisitRequest($request);
+        $this->saveVisitFromRequest($request, (int) auth()->id());
+
+        return redirect()->route('customer-visits.index')->with('success', 'Kunjungan berhasil ditambahkan.');
+    }
+
+    public function storeManual(Request $request)
+    {
+        if (!$this->canAccessManualVisit(auth()->user())) {
+            abort(403);
+        }
+
+        $this->validateVisitRequest($request, [
+            'ao_user_id' => 'required|exists:users,id',
+            'visit_date' => 'nullable|date',
+        ]);
+
+        $this->saveVisitFromRequest($request, (int) $request->ao_user_id, $request->visit_date);
+
+        return redirect()->route('customer-visits.index')->with('success', 'Kunjungan manual berhasil ditambahkan.');
+    }
+
+    private function validateVisitRequest(Request $request, array $extraRules = []): array
+    {
+        return $request->validate(array_merge([
             'customer_id' => 'required|exists:customers,id',
             'address' => 'nullable|string',
             'latitude' => 'nullable|numeric|between:-90,90',
@@ -56,7 +111,11 @@ class CustomerVisitController extends Controller
             'location_image' => 'nullable|string',
             'accompanying_aos' => 'nullable|array',
             'accompanying_aos.*' => 'exists:users,id',
-        ]);
+        ], $extraRules));
+    }
+
+    private function saveVisitFromRequest(Request $request, int $ownerUserId, ?string $visitDate = null): void
+    {
 
         // Auto-calculate penagihan_ke
         $pengihanKe = CustomerVisit::where('customer_id', $request->customer_id)->where('is_accompanying', false)->count() + 1;
@@ -117,8 +176,11 @@ class CustomerVisitController extends Controller
 
         // 1. Create the Main Visit Record
         $mainVisitData = $visitData;
-        $mainVisitData['user_id'] = auth()->id();
+        $mainVisitData['user_id'] = $ownerUserId;
         $mainVisitData['is_accompanying'] = false;
+        if (!empty($visitDate)) {
+            $mainVisitData['created_at'] = \Carbon\Carbon::parse($visitDate);
+        }
         CustomerVisit::create($mainVisitData);
 
         // 2. Loop through Accompanying AOs and duplicate
@@ -127,6 +189,9 @@ class CustomerVisitController extends Controller
                 $duplicateData = $visitData;
                 $duplicateData['user_id'] = $aoId;
                 $duplicateData['is_accompanying'] = true;
+                if (!empty($visitDate)) {
+                    $duplicateData['created_at'] = \Carbon\Carbon::parse($visitDate);
+                }
 
                 // Copy files explicitly for the duplicated record
                 $copyImage = function($originalPath, $diskFolder) {
@@ -155,8 +220,6 @@ class CustomerVisitController extends Controller
                 CustomerVisit::create($duplicateData);
             }
         }
-
-        return redirect()->route('customer-visits.index')->with('success', 'Kunjungan berhasil ditambahkan.');
     }
 
     public function edit($id)

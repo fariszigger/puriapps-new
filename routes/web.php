@@ -43,6 +43,7 @@ Route::middleware(['authentication'])->group(function () {
 
     Route::get('/calendar', [\App\Http\Controllers\CalendarController::class, 'index'])->name('calendar.index');
     Route::post('/calendar/toggle-promise/{customerVisit}', [\App\Http\Controllers\CalendarController::class, 'togglePromise'])->name('calendar.toggle-promise');
+    Route::post('/calendar/payday-action/{creditDisbursement}', [\App\Http\Controllers\CalendarController::class, 'paydayAction'])->name('calendar.payday-action');
     Route::get('/calendar/recap', [\App\Http\Controllers\CalendarController::class, 'recap'])->name('calendar.recap');
 
     Route::get('/reports/performance', [ReportController::class, 'performance'])->name('reports.performance');
@@ -51,6 +52,8 @@ Route::middleware(['authentication'])->group(function () {
     Route::get('/reports/performance/export-xls', [ReportController::class, 'exportXls'])->name('reports.performance-export-xls');
     Route::get('/reports/performance/{user}/detail', [ReportController::class, 'detail'])->name('reports.performance-detail');
 
+    Route::get('/customer-visits/manual/create', [\App\Http\Controllers\CustomerVisitController::class, 'createManual'])->name('customer-visits.manual.create');
+    Route::post('/customer-visits/manual', [\App\Http\Controllers\CustomerVisitController::class, 'storeManual'])->name('customer-visits.manual.store');
     Route::get('/customer-visits/count/{customerId}', [\App\Http\Controllers\CustomerVisitController::class, 'count'])->name('customer-visits.count');
     Route::get('/customer-visits/{id}/report', [\App\Http\Controllers\CustomerVisitController::class, 'report'])->name('customer-visits.report');
     Route::resource('customer-visits', \App\Http\Controllers\CustomerVisitController::class);

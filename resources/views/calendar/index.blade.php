@@ -40,6 +40,27 @@
 
             {{-- Right: View Toggle + Navigation --}}
             <div class="flex items-center gap-2 flex-wrap">
+                @if(!$isAO)
+                    <form method="GET" action="{{ route('calendar.index') }}" class="flex items-center gap-2">
+                        <label for="ao_code_filter" class="sr-only">Filter Kode AO</label>
+                        <select id="ao_code_filter" name="ao_code" onchange="this.form.submit()"
+                            class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400">
+                            <option value="">Semua AO</option>
+                            @foreach($aoOptions as $ao)
+                                <option value="{{ $ao->code }}" {{ $selectedAoCode === $ao->code ? 'selected' : '' }}>
+                                    {{ $ao->code }} - {{ $ao->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @if($selectedAoCode)
+                            <a href="{{ route('calendar.index') }}"
+                                class="px-2.5 py-1.5 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+                                Reset
+                            </a>
+                        @endif
+                    </form>
+                @endif
+
                 {{-- View Mode Toggle --}}
                 <div class="flex bg-gray-100 rounded-lg p-0.5">
                     <button id="btn-weekly" onclick="setViewMode('weekly')"
@@ -176,12 +197,39 @@
                                         <p class="text-xs text-orange-600 font-semibold mt-1">Rp {{ number_format($event['jumlah'], 0, ',', '.') }}</p>
                                     @endif
                                     @if($event['type'] === 'payday' && isset($event['angsuran']))
-                                        <div class="mt-1 flex flex-col gap-0.5">
+                                        <div class="mt-1.5 flex flex-col gap-1">
                                             @if(isset($event['nomor_spk']))
-                                                <span class="text-[9px] font-mono text-gray-400 leading-none">{{ $event['nomor_spk'] }}</span>
+                                                <span class="text-[10px] font-mono text-gray-400 leading-snug">{{ $event['nomor_spk'] }}</span>
                                             @endif
-                                            <p class="text-xs text-emerald-600 font-semibold">Jadwal Bayar: Rp {{ number_format($event['angsuran'], 0, ',', '.') }}</p>
+                                            <p class="text-xs text-emerald-700 font-semibold leading-snug">
+                                                Rp {{ number_format($event['angsuran'], 0, ',', '.') }}
+                                                @if(!empty($event['rescheduled']))
+                                                    <span class="ml-1 text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold uppercase">Janji Bayar</span>
+                                                @endif
+                                            </p>
+                                            @if(!empty($event['phone_number']))
+                                                <span class="text-[11px] text-gray-600 leading-snug">📞 {{ $event['phone_number'] }}</span>
+                                            @endif
                                         </div>
+                                        @if(!$isAO)
+                                            <div class="flex flex-wrap gap-1.5 mt-2.5">
+                                                <button type="button" onclick="event.stopPropagation();openPaydayModal('{{ $event['id'] }}','paid_month')"
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition-all">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                                    Sudah Bayar
+                                                </button>
+                                                <button type="button" onclick="event.stopPropagation();openPaydayModal('{{ $event['id'] }}','reschedule')"
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-100 text-orange-800 hover:bg-orange-200 transition-all">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                                    Janji Bayar
+                                                </button>
+                                                <button type="button" onclick="event.stopPropagation();openPaydayModal('{{ $event['id'] }}','lunas')"
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-green-100 text-green-800 hover:bg-green-200 transition-all">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                    Tandai Lunas
+                                                </button>
+                                            </div>
+                                        @endif
                                     @endif
                                 </div>
                                 @php $globalCount++; @endphp
@@ -358,6 +406,7 @@
                                     <span x-show="event.type === 'janji_bayar' && event.jumlah" x-text="'Rp ' + formatRupiah(event.jumlah)"></span>
                                     <div x-show="event.type === 'payday' && event.angsuran" class="flex flex-col gap-0.5">
                                         <span x-show="event.nomor_spk" class="text-[9px] font-mono text-gray-400 leading-none" x-text="event.nomor_spk"></span>
+                                        <span x-show="event.phone_number" class="text-[10px] text-gray-600 leading-none" x-text="'📞 ' + event.phone_number"></span>
                                         <span x-text="'Rp ' + formatRupiah(event.angsuran)"></span>
                                     </div>
                                     <span x-show="event.type === 'visit' || (event.type === 'janji_bayar' && !event.jumlah)">-</span>
@@ -390,7 +439,7 @@
                     class="px-2.5 py-0.5 text-xs font-bold text-indigo-700 bg-indigo-100 rounded-full">{{ $recapVisits->count() }}
                     kunjungan</span>
             </div>
-            <a href="{{ route('calendar.recap', ['month' => now()->month, 'year' => now()->year]) }}" target="_blank"
+            <a href="{{ route('calendar.recap', array_filter(['month' => now()->month, 'year' => now()->year, 'ao_code' => $selectedAoCode])) }}" target="_blank"
                 class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white text-sm font-bold rounded-lg hover:bg-indigo-700 transition-all shadow-lg hover:shadow-indigo-500/30 hover:-translate-y-0.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -770,8 +819,30 @@
                 detail = `Kolektibilitas: ${event.kolektibilitas || '-'}`;
             } else if (event.type === 'payday') {
                 detail = `Rp ${Number(event.angsuran).toLocaleString('id-ID')}`;
+                if (event.rescheduled) {
+                    detail += ` <span class="ml-1 text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold uppercase">Janji Bayar</span>`;
+                }
+                if (event.phone_number) {
+                    detail += `<span class="block text-[10px] opacity-80 mt-0.5">📞 ${event.phone_number}</span>`;
+                }
                 if (event.nomor_spk) {
                     detail = `<span class="block text-[9px] font-mono opacity-60 mb-0.5">${event.nomor_spk}</span>` + detail;
+                }
+                if (!isAO) {
+                    extra = `<div class="flex flex-wrap gap-1.5 mt-2">
+                        <button onclick="event.stopPropagation();openPaydayModal('${event.id}','paid_month')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all hover:shadow-sm" style="background:${c.text}15;color:${c.text}">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            Sudah Bayar
+                        </button>
+                        <button onclick="event.stopPropagation();openPaydayModal('${event.id}','reschedule')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all hover:shadow-sm" style="background:#ffedd5;color:#c2410c">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            Janji Bayar
+                        </button>
+                        <button onclick="event.stopPropagation();openPaydayModal('${event.id}','lunas')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all hover:shadow-sm" style="background:#dcfce7;color:#15803d">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Tandai Lunas
+                        </button>
+                    </div>`;
                 }
             } else if (event.type === 'janji_bayar') {
                 detail = event.jumlah ? `Rp ${Number(event.jumlah).toLocaleString('id-ID')}` : '';
@@ -818,8 +889,24 @@
                 detail = `Kol: ${event.kolektibilitas || '-'}`;
             } else if (event.type === 'payday') {
                 detail = event.angsuran ? `Rp ${Number(event.angsuran).toLocaleString('id-ID')}` : '';
+                if (event.rescheduled) {
+                    detail += ` <span class="ml-1 text-[8px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-bold uppercase">Janji</span>`;
+                }
+                if (event.phone_number) {
+                    detail += `<span class="block text-[9px] opacity-75 leading-tight mt-0.5">📞 ${event.phone_number}</span>`;
+                }
                 if (event.nomor_spk) {
                     detail = `<span class="block text-[8px] font-mono opacity-60 leading-none mb-0.5">${event.nomor_spk}</span>` + detail;
+                }
+                if (!isAO) {
+                    checkBtn = `<div class="flex gap-1 shrink-0">
+                        <button onclick="event.stopPropagation();openPaydayModal('${event.id}','paid_month')" class="w-5 h-5 rounded-full flex items-center justify-center transition-all shadow-sm hover:scale-110" style="background:${c.text}20;color:${c.text}" title="Sudah Bayar / Lunas">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                        </button>
+                        <button onclick="event.stopPropagation();openPaydayModal('${event.id}','reschedule')" class="w-5 h-5 rounded-full flex items-center justify-center transition-all shadow-sm hover:scale-110" style="background:#ffedd5;color:#c2410c" title="Janji Bayar (Jadwalkan Ulang)">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        </button>
+                    </div>`;
                 }
             } else if (event.type === 'janji_bayar') {
                 detail = event.jumlah ? `Rp ${Number(event.jumlah).toLocaleString('id-ID')}` : '';
@@ -1060,6 +1147,170 @@
             } catch (err) {
                 console.error('Tidak bayar error:', err);
                 if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Gagal', text: 'Tidak dapat memproses permintaan.' });
+            }
+        }
+
+        // ─── Jadwal Bayar Actions ───
+        async function openPaydayModal(eventId, mode = 'paid_month') {
+            const evt = paydayEvents.find(e => e.id === eventId);
+            if (!evt) return;
+
+            const existingAmount = evt.angsuran ? Number(evt.angsuran) : 0;
+            const periodLabel = new Date(evt.period_year, evt.period_month - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+
+            if (mode === 'lunas') {
+                const lunasConfirm = await Swal.fire({
+                    title: 'Tandai Kredit Lunas?',
+                    html: `<div class="text-left">
+                        <p class="text-gray-600 mb-2">Kredit ini akan ditandai <b>Lunas</b> dan dihapus dari semua jadwal bayar di masa depan.</p>
+                        <div class="bg-emerald-50 rounded-lg p-3 border border-emerald-200">
+                            <p class="font-bold text-emerald-900">${evt.name}</p>
+                            ${evt.nomor_spk ? `<p class="text-xs font-mono text-emerald-700 mt-0.5">${evt.nomor_spk}</p>` : ''}
+                        </div>
+                    </div>`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#15803d',
+                    cancelButtonColor: '#6b7280',
+                    confirmButtonText: 'Ya, Tandai Lunas',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                });
+
+                if (!lunasConfirm.isConfirmed) return;
+                await submitPaydayAction(evt, 'lunas', {});
+                return;
+            }
+
+            const isRescheduleDefault = mode === 'reschedule';
+
+            const result = await Swal.fire({
+                title: isRescheduleDefault ? 'Janji Bayar (Jadwalkan Ulang)' : 'Konfirmasi Jadwal Bayar',
+                html: `<div class="text-left">
+                    <div class="bg-gray-50 rounded-lg p-3 mb-3">
+                        <p class="font-bold text-gray-800">${evt.name}</p>
+                        <p class="text-xs text-gray-500 mt-0.5">Periode: <b>${periodLabel}</b>${evt.nomor_spk ? ' • ' + evt.nomor_spk : ''}</p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nominal Angsuran / Janji Bayar</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500 font-medium text-sm">Rp</span>
+                            <input type="text" id="swal-payday-amount" value="${existingAmount ? formatRupiah(existingAmount) : ''}" placeholder="0"
+                                class="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                                oninput="this.value = this.value.replace(/\\D/g,'').replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.')">
+                        </div>
+                    </div>
+
+                    <div id="payday-reschedule-container" style="display:${isRescheduleDefault ? 'block' : 'none'};" class="mb-3">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal Janji Bayar</label>
+                        <input type="date" id="swal-payday-promised-date" value="${evt.date || ''}"
+                            class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                    </div>
+
+                    <div class="mt-2 pt-2 border-t border-gray-100 flex justify-between items-center">
+                        <span class="text-[10px] text-gray-500 italic">* <b>Sudah Bayar</b> hanya menyembunyikan bulan ini.</span>
+                        <button type="button" id="btn-payday-lunas-inline" class="text-xs font-semibold text-emerald-700 hover:underline">Tandai Lunas Permanen</button>
+                    </div>
+                </div>`,
+                icon: 'question',
+                showCancelButton: true,
+                showDenyButton: true,
+                confirmButtonColor: '#16a34a',
+                denyButtonColor: '#f97316',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Sudah Bayar Bulan Ini',
+                denyButtonText: 'Simpan Janji Bayar',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+                didOpen: () => {
+                    const lunasBtn = document.getElementById('btn-payday-lunas-inline');
+                    if (lunasBtn) {
+                        lunasBtn.addEventListener('click', () => {
+                            Swal.close();
+                            openPaydayModal(eventId, 'lunas');
+                        });
+                    }
+                },
+                preConfirm: () => {
+                    const input = document.getElementById('swal-payday-amount');
+                    const raw = input ? parseInt(input.value.replace(/\D/g, '')) || 0 : 0;
+                    return { paid_amount: raw };
+                },
+                preDeny: () => {
+                    const container = document.getElementById('payday-reschedule-container');
+                    const dateInput = document.getElementById('swal-payday-promised-date');
+                    const amountInput = document.getElementById('swal-payday-amount');
+
+                    if (container.style.display === 'none') {
+                        container.style.display = 'block';
+                        dateInput.focus();
+                        Swal.showValidationMessage('Silakan pilih tanggal janji bayar');
+                        return false;
+                    }
+
+                    if (!dateInput.value) {
+                        Swal.showValidationMessage('Tanggal janji bayar wajib diisi');
+                        return false;
+                    }
+
+                    const raw = amountInput ? parseInt(amountInput.value.replace(/\D/g, '')) || 0 : 0;
+                    return { promised_date: dateInput.value, paid_amount: raw };
+                }
+            });
+
+            if (result.isDismissed) return;
+
+            if (result.isConfirmed) {
+                await submitPaydayAction(evt, 'paid_month', { paid_amount: result.value.paid_amount });
+            } else if (result.isDenied) {
+                await submitPaydayAction(evt, 'reschedule', {
+                    promised_date: result.value.promised_date,
+                    paid_amount: result.value.paid_amount,
+                });
+            }
+        }
+
+        async function submitPaydayAction(evt, action, extraPayload = {}) {
+            try {
+                const res = await fetch(`/calendar/payday-action/${evt.credit_disbursement_id}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        action,
+                        period_year: evt.period_year,
+                        period_month: evt.period_month,
+                        ...extraPayload,
+                    }),
+                });
+                const data = await res.json();
+
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Tidak dapat memproses permintaan.');
+                }
+
+                const el = document.getElementById('pill-' + evt.id) || document.getElementById('detail-' + evt.id);
+                if (el) {
+                    el.style.transition = 'all 0.3s ease';
+                    el.style.opacity = '0';
+                    el.style.transform = 'scale(0.9) translateY(10px)';
+                }
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.mixin({
+                        toast: true, position: 'bottom-start', showConfirmButton: false, timer: 3000, timerProgressBar: true,
+                        customClass: { popup: 'bg-green-500 text-white rounded-lg shadow-lg border border-green-600', timerProgressBar: 'bg-green-700' }
+                    }).fire({ icon: 'success', title: data.message });
+                }
+
+                setTimeout(() => {
+                    window.location.reload();
+                }, 300);
+            } catch (err) {
+                console.error('Payday action error:', err);
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: err.message || 'Tidak dapat memproses permintaan.' });
+                }
             }
         }
 

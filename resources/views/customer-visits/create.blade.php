@@ -46,7 +46,7 @@
                 <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="m1 9 4-4-4-4" />
             </svg>
-            <span class="ml-1 text-sm font-medium text-gray-500 md:ml-2">Tambah Kunjungan</span>
+            <span class="ml-1 text-sm font-medium text-gray-500 md:ml-2">{{ !empty($isManual) ? 'Tambah Kunjungan Manual' : 'Tambah Kunjungan' }}</span>
         </div>
     </li>
 @endsection
@@ -56,7 +56,7 @@
         <div
             class="w-full max-w-4xl mx-auto p-8 bg-white/40 backdrop-blur-md rounded-xl border border-white/50 shadow-xl mt-8 mb-24">
 
-            <h1 class="text-3xl font-bold tracking-tight text-gray-900 mb-6">Tambah Kunjungan Nasabah</h1>
+            <h1 class="text-3xl font-bold tracking-tight text-gray-900 mb-6">{{ !empty($isManual) ? 'Tambah Kunjungan Manual (Admin)' : 'Tambah Kunjungan Nasabah' }}</h1>
 
             @if ($errors->any())
                 <div class="p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50" role="alert">
@@ -70,7 +70,7 @@
 
 
 
-            <form action="{{ route('customer-visits.store') }}" method="POST" enctype="multipart/form-data" id="visit-form">
+            <form action="{{ !empty($isManual) ? route('customer-visits.manual.store') : route('customer-visits.store') }}" method="POST" enctype="multipart/form-data" id="visit-form">
                 @csrf
 
                 {{-- Hidden fields --}}
@@ -105,6 +105,37 @@
                         </span>
                         Data Kunjungan Nasabah
                     </h2>
+
+                    @if(!empty($isManual))
+                        <div class="bg-amber-50/70 p-5 rounded-xl border border-amber-200 shadow-sm space-y-4">
+                            <div class="flex items-center gap-2 text-amber-900 font-bold text-base">
+                                <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                                Pencatatan Kunjungan Manual untuk AO
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="ao_user_id" class="block mb-1.5 text-sm font-medium text-gray-900">Account Officer (AO) <span class="text-red-500">*</span></label>
+                                    <select id="ao_user_id" name="ao_user_id" required
+                                        class="bg-white border border-amber-300 text-gray-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block w-full p-2.5">
+                                        <option value="">-- Pilih AO --</option>
+                                        @foreach($aoUsers as $ao)
+                                            <option value="{{ $ao->id }}" {{ old('ao_user_id') == $ao->id ? 'selected' : '' }}>
+                                                {{ $ao->code ? $ao->code . ' - ' : '' }}{{ $ao->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="visit_date" class="block mb-1.5 text-sm font-medium text-gray-900">Tanggal & Jam Kunjungan <span class="text-gray-400 font-normal">(opsional)</span></label>
+                                    <input type="datetime-local" id="visit_date" name="visit_date" value="{{ old('visit_date') }}"
+                                        class="bg-white border border-amber-300 text-gray-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block w-full p-2.5">
+                                </div>
+                            </div>
+                        </div>
+                    @endif
 
                     {{-- ================= 1. CUSTOMER SELECTION (evaluations.create style) ================= --}}
                     <div class="bg-blue-50/50 p-6 rounded-xl border border-blue-200 shadow-sm relative overflow-hidden">
@@ -290,6 +321,9 @@
                                 <div id="visit-map"
                                     style="height: 350px; width: 100%; border-radius: 0.5rem; z-index: 0; border: 1px solid #d1d5db;">
                                 </div>
+                                @if(!empty($isManual))
+                                    <p class="text-xs text-amber-700 font-medium">Mode Admin: Klik langsung pada peta, geser pin, cari alamat di peta, atau isi Latitude/Longitude secara manual untuk menentukan titik koordinat.</p>
+                                @endif
                                 {{-- Map preview after capture --}}
                                 <div id="map-preview-container" class="hidden mt-2">
                                     <p class="text-xs text-green-600 font-medium mb-1">✓ Peta berhasil diambil</p>
@@ -303,14 +337,14 @@
                                 <div>
                                     <label class="block mb-2 text-sm font-medium text-gray-900">Latitude</label>
                                     <input type="text" id="latitude_display" value="{{ old('latitude') }}"
-                                        class="bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5"
-                                        readonly>
+                                        class="{{ !empty($isManual) ? 'bg-white' : 'bg-gray-100' }} border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5"
+                                        {{ empty($isManual) ? 'readonly' : '' }} placeholder="-7.56...">
                                 </div>
                                 <div>
                                     <label class="block mb-2 text-sm font-medium text-gray-900">Longitude</label>
                                     <input type="text" id="longitude_display" value="{{ old('longitude') }}"
-                                        class="bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5"
-                                        readonly>
+                                        class="{{ !empty($isManual) ? 'bg-white' : 'bg-gray-100' }} border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5"
+                                        {{ empty($isManual) ? 'readonly' : '' }} placeholder="112.43...">
                                 </div>
                             </div>
                         </div>
@@ -1104,18 +1138,29 @@
                     "Google Satellite": googleHybrid,
                 }).addTo(map);
 
-                /* Geocoder search removed to restrict input to current location only */
-
+                const isManualMode = @json(!empty($isManual));
                 let marker;
+
+                function bindMarkerDrag(m) {
+                    if (!isManualMode || !m) return;
+                    m.on('dragend', function (e) {
+                        const pos = e.target.getLatLng();
+                        updateMarker(pos.lat, pos.lng);
+                        fetchAddress(pos.lat, pos.lng);
+                    });
+                }
+
                 if (oldLat && oldLng) {
-                    marker = L.marker([defaultLat, defaultLng]).addTo(map);
+                    marker = L.marker([defaultLat, defaultLng], { draggable: isManualMode }).addTo(map);
+                    bindMarkerDrag(marker);
                 }
 
                 function updateMarker(lat, lng) {
                     if (marker) {
                         marker.setLatLng([lat, lng]);
                     } else {
-                        marker = L.marker([lat, lng]).addTo(map);
+                        marker = L.marker([lat, lng], { draggable: isManualMode }).addTo(map);
+                        bindMarkerDrag(marker);
                     }
                     document.getElementById('latitude').value = lat.toFixed(8);
                     document.getElementById('longitude').value = lng.toFixed(8);
@@ -1158,7 +1203,34 @@
                     }
                 }
 
-                /* Manual marker placement removed to restrict input to current location only */
+                if (isManualMode) {
+                    if (typeof L.Control.geocoder === 'function') {
+                        L.Control.geocoder({ defaultMarkGeocode: false })
+                            .on('markgeocode', function (e) {
+                                const center = e.geocode.center;
+                                updateMarker(center.lat, center.lng);
+                                fetchAddress(center.lat, center.lng);
+                            })
+                            .addTo(map);
+                    }
+
+                    map.on('click', function (e) {
+                        updateMarker(e.latlng.lat, e.latlng.lng);
+                        fetchAddress(e.latlng.lat, e.latlng.lng);
+                    });
+
+                    const syncManualCoordinates = () => {
+                        const lat = parseFloat(document.getElementById('latitude_display').value);
+                        const lng = parseFloat(document.getElementById('longitude_display').value);
+                        if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                            updateMarker(lat, lng);
+                            fetchAddress(lat, lng);
+                        }
+                    };
+
+                    document.getElementById('latitude_display').addEventListener('change', syncManualCoordinates);
+                    document.getElementById('longitude_display').addEventListener('change', syncManualCoordinates);
+                }
 
                 // Get Current Location button
                 const locationBtn = document.getElementById('get-location-btn');

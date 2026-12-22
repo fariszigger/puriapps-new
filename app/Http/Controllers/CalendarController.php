@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\CreditDisbursement;
+use App\Models\CreditDisbursementPayment;
 use App\Models\CustomerVisit;
+use App\Models\User;
 use App\Models\WarningLetter;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class CalendarController extends Controller
 {
@@ -14,19 +17,30 @@ class CalendarController extends Controller
     {
         $user = auth()->user();
         $isAO = !$user->can('view all data');
+        $selectedAoCode = !$isAO ? trim((string) request('ao_code', '')) : '';
+        $selectedAoCode = $selectedAoCode !== '' ? $selectedAoCode : null;
 
-        $dobEvents = $this->getDobEvents($isAO, $user);
-        $visitEvents = $this->getVisitEvents($isAO, $user);
-        $janjiBayarEvents = $this->getJanjiBayarEvents($isAO, $user);
-        $warningLetterEvents = $this->getWarningLetterEvents($isAO, $user);
-        $paydayEvents = $this->getPaydayEvents($isAO, $user);
+        $aoOptions = !$isAO
+            ? User::role('AO')
+                ->whereNotNull('code')
+                ->where('code', '!=', '')
+                ->orderBy('code')
+                ->orderBy('name')
+                ->get(['id', 'name', 'code'])
+            : collect();
+
+        $dobEvents = $this->getDobEvents($isAO, $user, $selectedAoCode);
+        $visitEvents = $this->getVisitEvents($isAO, $user, $selectedAoCode);
+        $janjiBayarEvents = $this->getJanjiBayarEvents($isAO, $user, $selectedAoCode);
+        $warningLetterEvents = $this->getWarningLetterEvents($isAO, $user, $selectedAoCode);
+        $paydayEvents = $this->getPaydayEvents($isAO, $user, $selectedAoCode);
 
         $today = Carbon::today();
         $allEvents = collect(array_merge($dobEvents, $visitEvents, $janjiBayarEvents, $warningLetterEvents, $paydayEvents));
 
         $thisMonthEvents = $this->filterThisMonthEvents($allEvents, $today);
         $next7Events = $this->filterNext7DayEvents($allEvents, $today);
-        $recapVisits = $this->getRecapVisits($isAO, $user, $today);
+        $recapVisits = $this->getRecapVisits($isAO, $user, $today, $selectedAoCode);
 
         return view('calendar.index', [
             'dobEvents' => $dobEvents,
@@ -39,22 +53,35 @@ class CalendarController extends Controller
             'todayDate' => $today->format('Y-m-d'),
             'recapVisits' => $recapVisits,
             'isAO' => $isAO,
+            'aoOptions' => $aoOptions,
+            'selectedAoCode' => $selectedAoCode,
         ]);
     }
 
-    private function getDobEvents(bool $isAO, $user): array
+    private function applyAoFilter($query, bool $isAO, $user, ?string $aoCode = null): void
     {
-        $query = Customer::select('id', 'name', 'dob', 'spouse_name', 'spouse_dob', 'user_id')
-            ->whereNotNull('dob');
-
         if ($isAO) {
             $query->where('user_id', $user->id);
+        } elseif ($aoCode) {
+            $query->whereHas('user', function ($q) use ($aoCode) {
+                $q->where('code', $aoCode);
+            });
         }
+    }
+
+    private function getDobEvents(bool $isAO, $user, ?string $aoCode = null): array
+    {
+        $query = Customer::with('user:id,name,code')
+            ->select('id', 'name', 'dob', 'spouse_name', 'spouse_dob', 'user_id')
+            ->whereNotNull('dob');
+
+        $this->applyAoFilter($query, $isAO, $user, $aoCode);
 
         $customers = $query->get();
         $events = [];
 
         foreach ($customers as $customer) {
+            $aoCodeValue = $customer->user->code ?? $customer->user->name ?? '-';
             if ($customer->dob) {
                 $events[] = [
                     'id' => 'dob-' . $customer->id,
@@ -63,6 +90,7 @@ class CalendarController extends Controller
                     'month_day' => Carbon::parse($customer->dob)->format('m-d'),
                     'name' => $customer->name,
                     'label' => 'Ulang Tahun - ' . $customer->name,
+                    'ao_code' => $aoCodeValue,
                     'customer_id' => $customer->id,
                 ];
             }
@@ -74,6 +102,7 @@ class CalendarController extends Controller
                     'month_day' => Carbon::parse($customer->spouse_dob)->format('m-d'),
                     'name' => $customer->spouse_name ?? 'Pasangan ' . $customer->name,
                     'label' => 'Ulang Tahun Pasangan - ' . ($customer->spouse_name ?? $customer->name),
+                    'ao_code' => $aoCodeValue,
                     'customer_id' => $customer->id,
                 ];
             }
@@ -82,14 +111,12 @@ class CalendarController extends Controller
         return $events;
     }
 
-    private function getVisitEvents(bool $isAO, $user): array
+    private function getVisitEvents(bool $isAO, $user, ?string $aoCode = null): array
     {
         $query = CustomerVisit::with(['customer:id,name', 'user:id,name,code'])
             ->select('id', 'customer_id', 'user_id', 'created_at', 'kolektibilitas', 'ketemu_dengan');
 
-        if ($isAO) {
-            $query->where('user_id', $user->id);
-        }
+        $this->applyAoFilter($query, $isAO, $user, $aoCode);
 
         $visits = $query->get();
         $events = [];
@@ -110,7 +137,7 @@ class CalendarController extends Controller
         return $events;
     }
 
-    private function getJanjiBayarEvents(bool $isAO, $user): array
+    private function getJanjiBayarEvents(bool $isAO, $user, ?string $aoCode = null): array
     {
         $query = CustomerVisit::with(['customer:id,name', 'user:id,name,code'])
             ->select('id', 'customer_id', 'user_id', 'tanggal_janji_bayar', 'jumlah_bayar', 'jumlah_pembayaran', 'janji_bayar_fulfilled', 'created_at')
@@ -118,9 +145,7 @@ class CalendarController extends Controller
             ->where('janji_bayar_fulfilled', false)
             ->where('janji_bayar_tidak_bayar', false);
 
-        if ($isAO) {
-            $query->where('user_id', $user->id);
-        }
+        $this->applyAoFilter($query, $isAO, $user, $aoCode);
 
         $janjiBayarVisits = $query->get();
         $events = [];
@@ -141,15 +166,13 @@ class CalendarController extends Controller
         return $events;
     }
 
-    private function getWarningLetterEvents(bool $isAO, $user): array
+    private function getWarningLetterEvents(bool $isAO, $user, ?string $aoCode = null): array
     {
         $query = WarningLetter::with(['customer:id,name', 'user:id,name,code'])
             ->select('id', 'customer_id', 'user_id', 'letter_date', 'type')
             ->whereIn('type', ['sp1', 'sp2']);
 
-        if ($isAO) {
-            $query->where('user_id', $user->id);
-        }
+        $this->applyAoFilter($query, $isAO, $user, $aoCode);
 
         $letters = $query->get();
         $events = [];
@@ -173,37 +196,64 @@ class CalendarController extends Controller
         return $events;
     }
 
-    private function getPaydayEvents(bool $isAO, $user): array
+    private function getPaydayEvents(bool $isAO, $user, ?string $aoCode = null): array
     {
-        $query = CreditDisbursement::with('user:id,name,code')
+        $query = CreditDisbursement::with(['user:id,name,code', 'payments'])
             ->whereIn('status', ['aktif', 'Aktif', 'active', 'Active']);
 
-        if ($isAO) {
-            $query->where('user_id', $user->id);
-        }
+        $this->applyAoFilter($query, $isAO, $user, $aoCode);
 
         $disbursements = $query->get();
+        $customerNames = $disbursements->pluck('customer_name')
+            ->filter()
+            ->map(fn ($name) => mb_strtolower(trim($name)))
+            ->unique()
+            ->values();
+
+        $phonesByName = $customerNames->isNotEmpty()
+            ? Customer::whereNotNull('phone_number')
+                ->where('phone_number', '!=', '')
+                ->whereIn(DB::raw('LOWER(TRIM(name))'), $customerNames->all())
+                ->get(['name', 'phone_number'])
+                ->mapWithKeys(fn ($c) => [mb_strtolower(trim($c->name)) => $c->phone_number])
+            : collect();
+
         $events = [];
-        $currentYear = Carbon::now()->year;
 
         foreach ($disbursements as $d) {
             $payDay = $d->disbursement_date->day;
+            $paymentsByPeriod = $d->payments->keyBy(fn ($p) => $p->period_year . '-' . $p->period_month);
+            $phoneNumber = $phonesByName->get(mb_strtolower(trim((string) $d->customer_name)));
 
             // Generate payday events for 12 months around current date
             for ($i = -1; $i <= 12; $i++) {
                 $month = Carbon::now()->addMonths($i);
-                $actualDay = min($payDay, $month->daysInMonth);
-                $paydayDate = $month->copy()->day($actualDay);
+                $periodKey = $month->year . '-' . $month->month;
+                $payment = $paymentsByPeriod->get($periodKey);
+
+                if ($payment && $payment->status === 'paid') {
+                    continue;
+                }
+
+                $isRescheduled = $payment && $payment->status === 'rescheduled' && $payment->promised_date;
+                $paydayDate = $isRescheduled
+                    ? Carbon::parse($payment->promised_date)
+                    : $month->copy()->day(min($payDay, $month->daysInMonth));
 
                 $events[] = [
-                    'id' => 'payday-' . $d->id . '-' . $paydayDate->format('Y-m'),
+                    'id' => 'payday-' . $d->id . '-' . $month->format('Y-m'),
                     'type' => 'payday',
                     'date' => $paydayDate->format('Y-m-d'),
                     'name' => $d->customer_name,
-                    'label' => 'Jadwal Bayar - ' . $d->customer_name,
-                    'angsuran' => $d->angsuran,
+                    'label' => ($isRescheduled ? 'Janji Bayar (Jadwal) - ' : 'Jadwal Bayar - ') . $d->customer_name,
+                    'angsuran' => ($isRescheduled && $payment->paid_amount !== null) ? $payment->paid_amount : $d->angsuran,
                     'ao_code' => $d->user->code ?? $d->user->name ?? '-',
                     'nomor_spk' => $d->nomor_spk,
+                    'phone_number' => $phoneNumber,
+                    'credit_disbursement_id' => $d->id,
+                    'period_year' => $month->year,
+                    'period_month' => $month->month,
+                    'rescheduled' => $isRescheduled,
                 ];
             }
         }
@@ -260,15 +310,13 @@ class CalendarController extends Controller
         })->values();
     }
 
-    private function getRecapVisits(bool $isAO, $user, Carbon $today)
+    private function getRecapVisits(bool $isAO, $user, Carbon $today, ?string $aoCode = null)
     {
         $query = CustomerVisit::with(['customer:id,name', 'user:id,name,code'])
             ->whereMonth('created_at', $today->month)
             ->whereYear('created_at', $today->year);
 
-        if ($isAO) {
-            $query->where('user_id', $user->id);
-        }
+        $this->applyAoFilter($query, $isAO, $user, $aoCode);
 
         return $query->orderBy('created_at', 'asc')->get();
     }
@@ -330,10 +378,85 @@ class CalendarController extends Controller
         ]);
     }
 
+    public function paydayAction(CreditDisbursement $creditDisbursement)
+    {
+        $user = auth()->user();
+        if (!$user || !$user->can('view all data')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin untuk mengubah jadwal bayar.',
+            ], 403);
+        }
+
+        $validated = request()->validate([
+            'action' => 'required|in:paid_month,lunas,reschedule',
+            'period_year' => 'required_unless:action,lunas|integer|min:2000|max:2100',
+            'period_month' => 'required_unless:action,lunas|integer|min:1|max:12',
+            'promised_date' => 'required_if:action,reschedule|nullable|date',
+            'paid_amount' => 'nullable|numeric|min:0',
+        ]);
+
+        if ($validated['action'] === 'lunas') {
+            $creditDisbursement->update(['status' => 'lunas']);
+
+            return response()->json([
+                'success' => true,
+                'action' => 'lunas',
+                'message' => 'Kredit ditandai lunas dan dihapus dari jadwal bayar.',
+            ]);
+        }
+
+        if ($validated['action'] === 'paid_month') {
+            CreditDisbursementPayment::updateOrCreate(
+                [
+                    'credit_disbursement_id' => $creditDisbursement->id,
+                    'period_year' => $validated['period_year'],
+                    'period_month' => $validated['period_month'],
+                ],
+                [
+                    'status' => 'paid',
+                    'promised_date' => null,
+                    'paid_amount' => $validated['paid_amount'] ?? $creditDisbursement->angsuran,
+                    'paid_at' => now(),
+                    'updated_by' => $user->id,
+                ]
+            );
+
+            return response()->json([
+                'success' => true,
+                'action' => 'paid_month',
+                'message' => 'Angsuran bulan ini ditandai sudah bayar.',
+            ]);
+        }
+
+        CreditDisbursementPayment::updateOrCreate(
+            [
+                'credit_disbursement_id' => $creditDisbursement->id,
+                'period_year' => $validated['period_year'],
+                'period_month' => $validated['period_month'],
+            ],
+            [
+                'status' => 'rescheduled',
+                'promised_date' => $validated['promised_date'],
+                'paid_amount' => $validated['paid_amount'] ?? $creditDisbursement->angsuran,
+                'paid_at' => null,
+                'updated_by' => $user->id,
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'action' => 'reschedule',
+            'message' => 'Jadwal janji bayar berhasil diperbarui.',
+        ]);
+    }
+
     public function recap()
     {
         $user = auth()->user();
         $isAO = !$user->can('view all data');
+        $selectedAoCode = !$isAO ? trim((string) request('ao_code', '')) : '';
+        $selectedAoCode = $selectedAoCode !== '' ? $selectedAoCode : null;
 
         $month = request('month', now()->month);
         $year = request('year', now()->year);
@@ -342,9 +465,7 @@ class CalendarController extends Controller
             ->whereMonth('created_at', $month)
             ->whereYear('created_at', $year);
 
-        if ($isAO) {
-            $query->where('user_id', $user->id);
-        }
+        $this->applyAoFilter($query, $isAO, $user, $selectedAoCode);
 
         $visits = $query->orderBy('created_at', 'asc')->get();
 
